@@ -1378,31 +1378,44 @@ function rbox(T,w,h,d,r){const s=new T.Shape(),x=-w/2,y=-h/2;r=Math.min(r,w/2,h/
   const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:Math.min(.008,d/3),bevelSize:Math.min(.008,r),bevelSegments:2,curveSegments:5});g.translate(0,0,-d/2);return g}
 function rb(T,p,w,h,d,r,m,x,y,z,rx,ry,rz){const o=new T.Mesh(rbox(T,w,h,d,r),m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);p.add(o);return o}
 
-/* ---------- 武器 ---------- */
-function gun3D(T,G){const g=new T.Group(),gold=G===10,ac=GUN[G].c,k=GUN[G].k;
-  const ink=gold?mat(T,{color:"#8a6a12",metalness:.9,roughness:.3}):mat(T,{color:"#1d2226",metalness:.55,roughness:.42});
-  const d2=gold?mat(T,{color:"#d4a93a",metalness:.95,roughness:.22}):mat(T,{color:"#2f363c",metalness:.35,roughness:.6});
-  const d3=gold?mat(T,{color:"#f3d06a",metalness:.95,roughness:.18}):mat(T,{color:"#454f56",metalness:.5,roughness:.45});
-  const glow=glowMat(T,gold?"#fff1a8":ac,gold?1.2:2);
-  const L={ar:.62,smg:.46,dmr:.82,crb:.6,rail:.72,snp:.92,sg:.62,lmg:.74,gl:.56,laser:.7,gold:.66}[k]||.62;
-  rb(T,g,.2,.07,.04,.02,d2,-.1,-.005,0);                      // 槍托
-  rb(T,g,.25,.08,.05,.012,ink,.1,0,0);                        // 機匣
-  rb(T,g,.035,.1,.035,.01,d2,.03,-.08,0,0,0,.25);             // 握把
-  if(k!=="gl"&&k!=="sg")rb(T,g,.045,k==="lmg"?.06:.14,.032,.008,d2,.16,-.1,0,0,0,-.18);
-  rb(T,g,L-.24,.058,.046,.012,d3,.22+(L-.24)/2,.004,0);       // 護木
-  cy3(T,g,.011,.011,.17,ink,L+.06,.004,0,0,0,Math.PI/2,10);   // 槍管
-  bx(T,g,L-.12,.006,.048,glow,.12+(L-.12)/2,.035,0);           // 發光條
-  if(k==="dmr"||k==="snp"){const len=k==="snp"?.26:.18;cy3(T,g,.024,.024,len,ink,.16,.08,0,0,0,Math.PI/2);cy3(T,g,.032,.032,.03,d3,.16-len/2,.08,0,0,0,Math.PI/2);cy3(T,g,.032,.032,.03,d3,.16+len/2,.08,0,0,0,Math.PI/2);
-    cy3(T,g,.024,.024,.004,glow,.16+len/2+.016,.08,0,0,0,Math.PI/2);bx(T,g,.03,.04,.02,ink,.12,.05,0);bx(T,g,.03,.04,.02,ink,.2,.05,0)}
-  else if(k==="smg"){rb(T,g,.06,.04,.04,.01,ink,.1,.062,0);sp(T,g,.007,glowMat(T,"#ff5050",2.5),.13,.068,0)}
-  else{rb(T,g,.08,.05,.044,.01,ink,.1,.068,0);bx(T,g,.055,.028,.004,glow,.1,.07,.024)}
-  if(k==="rail")for(let i=0;i<4;i++)cy3(T,g,.038,.038,.018,glow,.36+i*.07,.004,0,0,0,Math.PI/2);
-  if(k==="snp"){bx(T,g,.02,.12,.012,d3,L-.05,-.07,.02,0,0,.35);bx(T,g,.02,.12,.012,d3,L-.05,-.07,-.02,0,0,-.35)}
-  if(k==="sg"){cy3(T,g,.022,.022,L-.1,ink,.12+(L-.1)/2,-.04,0,0,0,Math.PI/2);rb(T,g,.12,.05,.06,.015,d2,.4,-.04,0)}
-  if(k==="lmg"){rb(T,g,.11,.1,.08,.015,d3,.16,-.1,0);bx(T,g,.11,.012,.082,glow,.16,-.09,0)}
-  if(k==="gl"){cy3(T,g,.07,.07,.07,ink,.1,-.04,0,Math.PI/2,0,0);cy3(T,g,.015,.015,.072,glow,.1,-.04,0,Math.PI/2,0,0);cy3(T,g,.045,.045,L-.15,d3,.15+(L-.15)/2,.01,0,0,0,Math.PI/2)}
-  if(k==="laser")for(let i=0;i<3;i++)rb(T,g,.02,.075,.06,.006,glow,.42+i*.08,.004,0);
-  if(gold)for(let i=0;i<3;i++)sp(T,g,.009,glowMat(T,"#fff8d0",2),.15+i*.18,.044,.025);
+/* ---------- 武器：每把有自己的配色與輪廓 ---------- */
+const GSTY={ar:{b:"#1c2024",f:"#b59a6a",m:"#2c3238"},smg:{b:"#4f5d33",f:"#1c2024",m:"#3b4428"},dmr:{b:"#9c7b52",f:"#7a5f3d",m:"#1c2024"},crb:{b:"#3f3b52",f:"#26232f",m:"#57516e"},
+  rail:{b:"#e6eaed",f:"#9aa5ad",m:"#5a656d",gm:.6},snp:{b:"#16191c",f:"#f0c23a",m:"#2a2f33"},sg:{b:"#1c2024",f:"#6b4226",m:"#3a2a1c"},lmg:{b:"#4b5636",f:"#2d331f",m:"#1c2024"},
+  gl:{b:"#d9692a",f:"#1c2024",m:"#3a3f44"},laser:{b:"#f2e7ee",f:"#c9b4c3",m:"#3a2f38",gm:.4},gold:{b:"#d4a93a",f:"#a8841c",m:"#f3d06a",gm:.95}};
+function gun3D(T,G){const g=new T.Group(),k=GUN[G].k,st=GSTY[k]||GSTY.ar,ac=GUN[G].c,gold=k==="gold",mt=st.gm||.45;
+  const B=mat(T,{color:st.b,metalness:gold?.95:mt,roughness:gold?.2:.4}),F=mat(T,{color:st.f,metalness:gold?.9:.15,roughness:gold?.25:.7}),M=mat(T,{color:st.m,metalness:.7,roughness:.35}),ink=mat(T,{color:"#121518",metalness:.6,roughness:.35});
+  const glow=glowMat(T,gold?"#fff1a8":ac,2.4);
+  const barrel=(x0,len,r,m)=>cy3(T,g,r,r,len,m||ink,x0+len/2,0,0,0,0,Math.PI/2,12);
+  const scope=(x,len,r)=>{cy3(T,g,r,r,len,ink,x,.085,0,0,0,Math.PI/2,16);cy3(T,g,r*1.35,r*1.2,.05,ink,x+len/2,.085,0,0,0,Math.PI/2,16);cy3(T,g,r*1.2,r*1.2,.04,ink,x-len/2,.085,0,0,0,Math.PI/2,16);
+    cy3(T,g,r*1.05,r*1.05,.004,glow,x+len/2+.026,.085,0,0,0,Math.PI/2,16);bx(T,g,.025,.05,.02,ink,x-len/4,.045,0);bx(T,g,.025,.05,.02,ink,x+len/4,.045,0)};
+  const mag=(x,h,m,curve)=>rb(T,g,.05,h,.034,.01,m||F,x,-.05-h/2,0,0,0,curve?-.25:-.12);
+  const grip=(x,m)=>rb(T,g,.036,.1,.034,.01,m||F,x,-.08,0,0,0,.28);
+  if(k==="ar"||gold){rb(T,g,.2,.075,.04,.025,F,-.13,-.01,0);rb(T,g,.26,.08,.05,.012,B,.08,0,0);grip(.0);mag(.12,.13,F,1);rb(T,g,.28,.06,.05,.015,F,.35,.004,0);barrel(.49,.2,.011);
+    rb(T,g,.16,.03,.03,.008,M,.06,.06,0);bx(T,g,.03,.05,.012,M,.46,.05,0);bx(T,g,.42,.006,.052,glow,.25,.034,0)}
+  if(gold)for(let i=0;i<4;i++)sp(T,g,.01,glowMat(T,"#fff8d0",2.5),-.1+i*.17,.045,.026);
+  if(k==="smg"){rb(T,g,.14,.04,.03,.01,M,-.1,.0,0);rb(T,g,.22,.085,.05,.015,B,.06,0,0);grip(-.02,F);mag(.06,.16,F);rb(T,g,.03,.07,.03,.01,F,.16,-.06,0);
+    barrel(.17,.1,.014);cy3(T,g,.024,.024,.14,ink,.32,0,0,0,0,Math.PI/2,14);rb(T,g,.06,.04,.04,.01,ink,.05,.065,0);sp(T,g,.008,glowMat(T,"#ff4040",3),.08,.068,0);bx(T,g,.2,.006,.052,glow,.06,.044,0)}
+  if(k==="dmr"){rb(T,g,.24,.085,.042,.03,F,-.14,-.015,0);rb(T,g,.3,.08,.05,.012,B,.1,0,0);grip(.0,F);mag(.13,.1,M);rb(T,g,.34,.06,.05,.015,B,.42,.004,0);barrel(.59,.26,.011);scope(.12,.22,.024);
+    for(const i of[-1,1])bx(T,g,.012,.012,.14,M,.52,-.04,i*.03,0,i*.6,0);bx(T,g,.5,.006,.052,glow,.3,.034,0)}
+  if(k==="crb"){rb(T,g,.18,.07,.04,.02,F,-.12,-.01,0);rb(T,g,.24,.08,.05,.012,B,.08,0,0);grip(.0,F);mag(.12,.14,M,1);rb(T,g,.24,.065,.055,.015,M,.32,.0,0);
+    cy3(T,g,.026,.026,.2,ink,.54,0,0,0,0,Math.PI/2,16);for(let i=0;i<3;i++)cy3(T,g,.028,.028,.006,glow,.47+i*.06,0,0,0,0,Math.PI/2,16);
+    rb(T,g,.07,.055,.04,.01,ink,.08,.07,0);bx(T,g,.05,.035,.004,glow,.08,.075,.022)}
+  if(k==="rail"){rb(T,g,.2,.08,.045,.03,B,-.12,-.01,0);rb(T,g,.28,.1,.06,.02,B,.1,0,0);grip(.0,M);rb(T,g,.08,.06,.07,.015,M,.1,-.075,0);cy3(T,g,.02,.02,.05,glow,.1,-.075,0,Math.PI/2,0,0);
+    for(const y of[.022,-.022])rb(T,g,.4,.016,.03,.006,F,.45,y,0);barrel(.25,.5,.008,M);for(let i=0;i<5;i++)cy3(T,g,.042,.042,.014,glow,.32+i*.08,0,0,0,0,Math.PI/2,18);scope(.1,.12,.02)}
+  if(k==="snp"){rb(T,g,.26,.09,.045,.03,B,-.16,-.015,0);bx(T,g,.04,.092,.047,F,-.16,-.015,0);rb(T,g,.32,.085,.052,.012,B,.1,0,0);grip(.0,B);mag(.12,.08,F);
+    rb(T,g,.34,.06,.05,.015,B,.43,.003,0);barrel(.6,.36,.012);rb(T,g,.06,.04,.04,.01,M,.98,0,0);scope(.13,.3,.03);bx(T,g,.04,.01,.054,F,.3,.0,0);
+    for(const i of[-1,1])bx(T,g,.012,.18,.012,M,.55,-.11,i*.05,i*.35,0,0);bx(T,g,.6,.006,.054,glow,.35,.035,0)}
+  if(k==="sg"){rb(T,g,.24,.09,.045,.035,F,-.13,-.02,0);rb(T,g,.22,.085,.05,.012,B,.08,0,0);grip(.0,F);cy3(T,g,.022,.022,.5,ink,.43,.02,0,0,0,Math.PI/2,14);cy3(T,g,.02,.02,.4,M,.38,-.025,0,0,0,Math.PI/2,14);
+    rb(T,g,.14,.05,.06,.02,F,.36,-.022,0);for(let i=0;i<4;i++)bx(T,g,.004,.052,.062,ink,.31+i*.035,-.022,0);bx(T,g,.03,.02,.01,glow,.66,.04,0)}
+  if(k==="lmg"){rb(T,g,.22,.08,.045,.025,F,-.13,-.01,0);rb(T,g,.32,.1,.06,.015,B,.1,0,0);grip(.0,F);rb(T,g,.13,.12,.1,.02,F,.12,-.11,0);bx(T,g,.13,.012,.102,glow,.12,-.08,0);
+    cy3(T,g,.032,.032,.34,M,.43,.0,0,0,0,Math.PI/2,14);for(let i=0;i<6;i++)cy3(T,g,.034,.034,.012,ink,.3+i*.05,0,0,0,0,Math.PI/2,14);barrel(.6,.16,.012);
+    cy3(T,g,.006,.006,.18,ink,.12,.1,0,0,0,Math.PI/2);for(const i of[-1,1])bx(T,g,.012,.2,.012,M,.62,-.11,i*.05,i*.35,0,0)}
+  if(k==="gl"){rb(T,g,.2,.08,.045,.03,F,-.12,-.01,0);rb(T,g,.16,.09,.055,.015,B,.03,0,0);grip(-.02,F);const cyl=cy3(T,g,.085,.085,.11,F,.17,-.01,0,0,0,Math.PI/2,6);
+    for(let i=0;i<6;i++){const a=i*Math.PI/3;cy3(T,g,.022,.022,.112,B,.17,-.01+Math.sin(a)*.055,Math.cos(a)*.055,0,0,Math.PI/2,10)}cy3(T,g,.05,.05,.34,B,.4,.0,0,0,0,Math.PI/2,16);
+    cy3(T,g,.054,.054,.04,ink,.56,0,0,0,0,Math.PI/2,16);cy3(T,g,.04,.04,.005,glow,.583,0,0,0,0,Math.PI/2,16);rb(T,g,.05,.06,.03,.01,ink,.3,.07,0);bx(T,g,.3,.008,.06,glow,.4,.052,0)}
+  if(k==="laser"){rb(T,g,.2,.08,.045,.035,B,-.12,-.01,0);rb(T,g,.3,.1,.06,.03,B,.1,0,0);grip(.0,F);rb(T,g,.12,.05,.05,.02,M,.12,-.06,0);
+    for(let i=0;i<4;i++){const r=new T.Mesh(new T.TorusGeometry(.045-i*.004,.008,8,24),glow);r.rotation.y=Math.PI/2;r.position.set(.33+i*.07,0,0);g.add(r)}cy3(T,g,.018,.018,.32,M,.43,0,0,0,0,Math.PI/2,12);
+    for(const a of[0,2.09,4.19])bx(T,g,.12,.008,.008,B,.62,Math.sin(a)*.03,Math.cos(a)*.03);sp(T,g,.022,glow,.66,0,0);rb(T,g,.09,.045,.04,.02,M,.1,.075,0)}
   return g}
 
 /* ---------- 幹員（骨架附加裝備） ---------- */
@@ -1431,47 +1444,81 @@ function op3D(T,look,gr,ri){
           .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uGl*edge*uGI*1.4;")};
       m.customProgramCacheKey=()=>"cap"+A;m.color=new T.Color(1,1,1);m.needsUpdate=true}
     o.material=m});
-  const kit=mat(T,{color:shade(c,-.35)}),blk=mat(T,{color:"#181c1f",roughness:.6,metalness:.3}),blk2=mat(T,{color:"#2a3035",roughness:.55,metalness:.35});
-  const gold=mat(T,{color:"#e8c25a",metalness:.9,roughness:.28}),gl=glowMat(T,v,2);
-  const vestM=[null,mat(T,{color:"#8b7650",roughness:.9}),mat(T,{color:"#2e3529",roughness:.85}),mat(T,{color:"#4a5258",metalness:.6,roughness:.4}),mat(T,{color:"#9aa4ac",metalness:.85,roughness:.28}),mat(T,{color:"#1a1e24",metalness:.7,roughness:.25})][A];
-  /* ---- 胸前（Spine2：Y 往上、Z 往前） ---- */
+  const kit=mat(T,{color:shade(c,-.35),roughness:.9}),blk=mat(T,{color:"#181c1f",roughness:.55,metalness:.35}),blk2=mat(T,{color:"#2a3035",roughness:.5,metalness:.4});
+  const gold=mat(T,{color:"#e8c25a",metalness:.9,roughness:.28}),gl=glowMat(T,v,2.2);
+  /* 各級護甲材質 */
+  const AM=[null,mat(T,{color:"#8b7650",roughness:.95}),mat(T,{color:"#2f3a2a",roughness:.8,metalness:.1}),mat(T,{color:"#525c64",metalness:.75,roughness:.35}),
+    mat(T,{color:"#d5dde2",metalness:.95,roughness:.16}),mat(T,{color:"#14171c",metalness:.8,roughness:.18})][A];
+  const AM2=[null,mat(T,{color:"#6e5d3e",roughness:.95}),mat(T,{color:"#232b20",roughness:.85}),mat(T,{color:"#3a4249",metalness:.7,roughness:.4}),
+    mat(T,{color:"#7d8890",metalness:.9,roughness:.25}),mat(T,{color:"#0b0d10",metalness:.85,roughness:.2})][A];
+  const sleeve=(n,y,r1,r2,h,m)=>{const a=grp();const c1=new T.Mesh(new T.CylinderGeometry(r1,r2,h,18,1,false),m);c1.position.set(0,y,0);a.add(c1);att(n,a,0,0,0);return c1};
+  const ring=(n,y,r,m)=>{const a=grp();const t=new T.Mesh(new T.TorusGeometry(r,.006,6,28),m);t.rotation.x=Math.PI/2;t.position.y=y;a.add(t);att(n,a,0,0,0)};
+  /* ---- 軀幹護甲（Spine2：Y 往上、Z 往前） ---- */
   const ch=grp();
-  if(A>=1){const pn=A===1?2:3;for(let i=0;i<pn;i++)rb(T,ch,.075,.1,.045,.012,A>=3?blk2:(A===1?vestM:kit),(i-(pn-1)/2)*.085,-.13,.15)}
-  if(A>=4){bx(T,ch,.2,.006,.006,gl,0,.08,.175);bx(T,ch,.006,.14,.006,gl,-.07,.0,.175);bx(T,ch,.006,.14,.006,gl,.07,.0,.175)}
-  if(A===5){bx(T,ch,.006,.22,.006,gl,0,-.02,.18);bx(T,ch,.16,.006,.006,gl,0,-.1,.17)}
+  const tube=(rt,rb_,h,m,y,sx,sz)=>{const o=new T.Mesh(new T.CylinderGeometry(rt,rb_,h,32,1,true),m);o.material.side=T.DoubleSide;o.position.set(0,y,0);o.scale.set(sx||1.05,1,sz||.9);ch.add(o);
+    const cap=new T.Mesh(new T.TorusGeometry(rt,.012,6,32),m);cap.rotation.x=Math.PI/2;cap.position.y=y+h/2;cap.scale.set(sx||1.05,sz||.9,1);ch.add(cap);
+    const cap2=cap.clone();cap2.position.y=y-h/2;cap2.geometry=new T.TorusGeometry(rb_,.012,6,32);ch.add(cap2);return o};
+  if(A===0){/* 作戰服：只有簡單胸掛 */rb(T,ch,.05,.34,.02,.01,kit,-.08,.02,.2,0,0,.28);rb(T,ch,.05,.34,.02,.01,kit,.08,.02,.2,0,0,-.28);rb(T,ch,.08,.1,.05,.015,kit,.0,-.08,.215)}
+  if(A===1){/* 軟式防彈衣：整件包覆的布面背心 */tube(.185,.212,.28,AM,.0);for(let i=0;i<2;i++)rb(T,ch,.085,.1,.045,.015,AM2,(i-.5)*.1,-.06,.205);}
+  if(A===2){/* 陶瓷插板背心：插板＋彈匣袋＋肩帶 */tube(.19,.215,.3,AM2,.0);rb(T,ch,.26,.22,.04,.03,AM,0,.06,.2);rb(T,ch,.26,.22,.04,.03,AM,0,.06,-.2);
+    for(let i=0;i<3;i++)rb(T,ch,.08,.11,.055,.015,mat(T,{color:shade(c,-.25),roughness:.9}),(i-1)*.09,-.09,.225);rb(T,ch,.07,.06,.4,.02,AM2,-.15,.2,0);rb(T,ch,.07,.06,.4,.02,AM2,.15,.2,0)}
+  if(A===3){/* 重型防護甲：厚重金屬胸甲＋護頸 */tube(.195,.225,.32,AM,.0);rb(T,ch,.28,.2,.05,.04,AM,0,.05,.21,-.12,0,0);rb(T,ch,.2,.05,.05,.02,AM2,0,.18,.17,-.6,0,0)}
+  if(A===4){/* 外骨骼：鏡面胸甲＋發光能源核心 */tube(.195,.225,.32,AM,.0);rb(T,ch,.26,.2,.04,.04,AM2,0,.08,.215);cy3(T,ch,.045,.045,.03,gl,0,.08,.245,Math.PI/2,0,0);
+    cy3(T,ch,.065,.065,.02,blk2,0,.08,.237,Math.PI/2,0,0);bx(T,ch,.008,.28,.008,gl,-.12,.03,.215);bx(T,ch,.008,.28,.008,gl,.12,.03,.215)}
+  if(A===5){/* 奈米戰甲：黑色流線＋胸口反應爐＋發光紋路 */tube(.19,.215,.34,AM,.0,1.02,.88);const core=sp(T,ch,.05,gl,0,.09,.215,1,1,.6);
+    for(let i=-1;i<=1;i+=2){bx(T,ch,.008,.3,.008,gl,i*.13,.02,.205,0,0,i*.18);bx(T,ch,.14,.008,.008,gl,i*.09,-.09,.205,0,0,i*.4)}bx(T,ch,.008,.12,.008,gl,0,-.05,.212)}
   const nrib=ri==null?0:[4,7,10,13,15,17].filter(t=>ri>=t).length,RCc=["#c0392b","#2e86de","#27ae60","#8e44ad","#e67e22","#f1c40f"];
-  for(let i=0;i<nrib;i++)bx(T,ch,.034,.014,.008,mat(T,{color:RCc[i],roughness:.5}),.06+(i%3)*.037,.11-Math.floor(i/3)*.019,.175);
+  for(let i=0;i<nrib;i++)bx(T,ch,.034,.014,.008,mat(T,{color:RCc[i],roughness:.5}),.07+(i%3)*.037,.15-Math.floor(i/3)*.019,A>=1?.225:.205);
   att("Spine2",ch,0,0,0);
+  /* 四肢護甲 */
+  if(A>=3){["LeftArm","RightArm"].forEach(n=>{const a=grp();sp(T,a,.12,AM,0,.03,0,1.05,.75,1.1);if(A>=4)bx(T,a,.008,.008,.2,gl,0,.11,0);att(n,a,0,0,0)});
+    ["LeftForeArm","RightForeArm"].forEach(n=>sleeve(n,.13,.058,.05,.16,AM2));["LeftLeg","RightLeg"].forEach(n=>sleeve(n,.2,.072,.06,.26,AM2));["LeftUpLeg","RightUpLeg"].forEach(n=>sleeve(n,.2,.1,.085,.24,AM))}
+  if(A===2)["LeftUpLeg","RightUpLeg"].forEach(n=>sleeve(n,.22,.095,.085,.16,AM2));
+  if(A>=4){const st=mat(T,{color:"#b9c2c8",metalness:.95,roughness:.15});
+    ["LeftUpLeg","RightUpLeg","LeftLeg","RightLeg"].forEach(n=>{const a=grp();cy3(T,a,.012,.012,.36,st,.11,.2,0);cy3(T,a,.006,.006,.37,gl,.11,.2,0);sp(T,a,.03,gl,.11,.02,0);att(n,a,0,0,0)});
+    ["LeftForeArm","RightForeArm","LeftLeg","RightLeg"].forEach(n=>ring(n,.04,.07,gl))}
+  if(A===5){["LeftUpLeg","RightUpLeg","LeftLeg","RightLeg","LeftForeArm","RightForeArm"].forEach(n=>ring(n,.12,n.indexOf("Arm")>0?.065:.09,gl))}
   /* ---- 背後 ---- */
-  const bk=grp();
-  if(bxT>=0){const bm=bxT===3?mat(T,{color:"#b6c0c7",metalness:.9,roughness:.22}):mat(T,{color:shade(c,-.3-bxT*.05),roughness:.9});
-    const sz=[[.24,.24,.1],[.28,.32,.13],[.32,.38,.16],[.3,.36,.14]][bxT];rb(T,bk,sz[0],sz[1],sz[2],.04,bm,0,-.02,-.17-sz[2]/2);
-    if(bxT>=1)rb(T,bk,sz[0]*.7,sz[1]*.35,.04,.012,mat(T,{color:shade(c,-.45)}),0,-.08,-.17-sz[2]-.015);
-    if(bxT===2)cy3(T,bk,.055,.055,.34,mat(T,{color:shade(c,-.5)}),0,.2,-.24,0,0,Math.PI/2);
-    if(bxT===3){bx(T,bk,.2,.01,.01,gl,0,0,-.17-sz[2]-.006);bx(T,bk,.2,.01,.01,gl,0,-.06,-.17-sz[2]-.006)}}
-  if(A>=4){cy3(T,bk,.05,.05,.24,blk2,.0,.02,-.2);cy3(T,bk,.03,.03,.25,gl,0,.02,-.2)}
-  if(cls==="dm"){cy3(T,bk,.045,.045,.7,mat(T,{color:"#4b5443",roughness:.8}),.12,.15,-.28,0,0,-.35);cy3(T,bk,.05,.04,.06,mat(T,{color:cc}),.12+Math.sin(.35)*.37,.15+Math.cos(.35)*.35,-.28,0,0,-.35)}
-  if(cls==="rc"){cy3(T,bk,.004,.004,.55,blk,-.1,.4,-.25,0,0,.12);sp(T,bk,.016,glowMat(T,cc,2.5),-.133,.68,-.25)}
+  const bk=grp(),BZ=A>=1?-.2:-.19;
+  if(bxT>=0){const bm=bxT===3?mat(T,{color:"#b6c0c7",metalness:.95,roughness:.18}):mat(T,{color:shade(c,-.3-bxT*.06),roughness:.95});
+    const sz=[[.22,.2,.09],[.3,.34,.13],[.36,.44,.18],[.34,.4,.15]][bxT];rb(T,bk,sz[0],sz[1],sz[2],bxT===3?.03:.06,bm,0,-.02,BZ-sz[2]/2);
+    if(bxT===1||bxT===2){rb(T,bk,sz[0]*.75,sz[1]*.35,.05,.02,mat(T,{color:shade(c,-.45),roughness:.95}),0,-.08,BZ-sz[2]-.02);rb(T,bk,.05,sz[1]*.8,.03,.01,mat(T,{color:shade(c,-.5)}),-sz[0]/2-.02,-.02,BZ-sz[2]/2)}
+    if(bxT===2){cy3(T,bk,.065,.065,.42,mat(T,{color:"#3f4a37",roughness:.95}),0,sz[1]/2+.04,BZ-.09,0,0,Math.PI/2);cy3(T,bk,.004,.004,.4,blk,.12,.4,BZ-.05)}
+    if(bxT===3){bx(T,bk,.26,.012,.012,gl,0,.05,BZ-sz[2]-.006);bx(T,bk,.26,.012,.012,gl,0,-.08,BZ-sz[2]-.006);rb(T,bk,.08,.06,.02,.01,gold,0,-.015,BZ-sz[2]-.01);cy3(T,bk,.004,.004,.3,blk2,.13,.35,BZ-.08);sp(T,bk,.012,gl,.13,.5,BZ-.08)}}
+  if(A>=4){cy3(T,bk,.06,.06,.3,blk2,-.14,.05,BZ-.04);cy3(T,bk,.035,.035,.31,gl,-.14,.05,BZ-.04)}
+  if(A===5){/* 能量翼 */const wm=new T.MeshBasicMaterial({color:lin(T,v),transparent:true,opacity:.35,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false});
+    for(const i of[-1,1]){const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(i*.55,.35);sh.lineTo(i*.42,.05);sh.lineTo(i*.6,-.05);sh.lineTo(i*.3,-.12);sh.lineTo(0,-.05);
+      const w=new T.Mesh(new T.ShapeGeometry(sh),wm);w.position.set(i*.08,.12,BZ-.06);w.rotation.y=-i*.5;bk.add(w);bx(T,bk,.012,.012,.06,gl,i*.08,.12,BZ-.03)}}
+  if(cls==="dm"){cy3(T,bk,.045,.045,.7,mat(T,{color:"#4b5443",roughness:.8}),.15,.15,BZ-.12,0,0,-.35);cy3(T,bk,.05,.04,.06,mat(T,{color:cc}),.15+Math.sin(.35)*.37,.15+Math.cos(.35)*.35,BZ-.12,0,0,-.35)}
+  if(cls==="rc"){cy3(T,bk,.004,.004,.55,blk,-.12,.42,BZ-.1,0,0,.12);sp(T,bk,.016,glowMat(T,cc,2.5),-.153,.7,BZ-.1)}
   att("Spine2",bk,0,0,0);
-  /* ---- 頭部（Head：Y 往上、Z 往前） ---- */
-  const hd=grp();
-  if(Hm>=2){rb(T,hd,.05,.03,.03,.01,blk2,0,.15,.12);const tm=mat(T,{color:"#20262a",metalness:.6,roughness:.35});
-    cy3(T,hd,.019,.019,.06,tm,-.028,.19,.13,Math.PI/2.6,0,0);cy3(T,hd,.019,.019,.06,tm,.028,.19,.13,Math.PI/2.6,0,0);
-    sp(T,hd,.013,glowMat(T,"#5dff8a",1.4),-.028,.212,.155);sp(T,hd,.013,glowMat(T,"#5dff8a",1.4),.028,.212,.155)}
-  if(Hm>=3){cy3(T,hd,.05,.05,.035,blk2,-.125,.08,.0,0,0,Math.PI/2);cy3(T,hd,.05,.05,.035,blk2,.125,.08,.0,0,0,Math.PI/2)}
-  if(Hm>=4){cy3(T,hd,.004,.004,.24,blk2,.11,.3,-.05,0,0,-.1);sp(T,hd,.012,gl,.122,.42,-.05)}
-  if(Hm===5){rb(T,hd,.1,.05,.05,.02,blk,0,.0,.12);for(let i=0;i<3;i++)bx(T,hd,.07,.005,.004,gl,0,-.01+i*.013,.148)}
-  if(Hm===1)bx(T,hd,.2,.012,.012,mat(T,{color:shade(c,-.2)}),0,.2,.1);
+  /* ---- 頭盔（Head：Y 往上、Z 往前；頭部中心約在 (0,.15,.03)） ---- */
+  const hd=grp(),HC=[0,.15,.035];
+  const dome=(r,m,sy)=>{const o=new T.Mesh(new T.SphereGeometry(r,28,16,0,Math.PI*2,0,Math.PI*.56),m);o.position.set(HC[0],HC[1]-.01,HC[2]-.005);o.scale.set(1,sy||1,1.08);hd.add(o);return o};
+  if(Hm===0){/* 無頭盔：軟帽 */const hm=mat(T,{color:shade(c,-.1),roughness:1});dome(.14,hm,.75);cy3(T,hd,.2,.2,.008,hm,HC[0],HC[1]-.01,HC[2]+.01,0,0,0,24)}
+  if(Hm>=1&&Hm<=4){const hm=Hm===1?mat(T,{color:shade(c,-.05),roughness:.85}):Hm===2?mat(T,{color:"#3a4434",roughness:.7}):Hm===3?mat(T,{color:"#2b3136",roughness:.45,metalness:.5}):mat(T,{color:"#1e2328",roughness:.3,metalness:.75});
+    dome(.155,hm);rb(T,hd,.02,.05,.2,.008,blk2,-.15,HC[1]+.01,HC[2]);rb(T,hd,.02,.05,.2,.008,blk2,.15,HC[1]+.01,HC[2]);rb(T,hd,.06,.04,.02,.008,blk2,0,HC[1]+.1,HC[2]+.15)}
+  if(Hm===2||Hm===3){/* 夜視鏡（四眼） */const tm=mat(T,{color:"#161a1d",metalness:.6,roughness:.3}),g2=glowMat(T,"#5dff8a",2.2);
+    rb(T,hd,.13,.04,.04,.012,tm,0,HC[1]+.06,HC[2]+.17);[-.045,-.016,.016,.045].forEach((x,i)=>{const r=i%3?.016:.013;cy3(T,hd,r,r,.06,tm,x,HC[1]+.05,HC[2]+.21,Math.PI/2,0,0);cy3(T,hd,r*.8,r*.8,.004,g2,x,HC[1]+.05,HC[2]+.242,Math.PI/2,0,0)})}
+  if(Hm===3){const mm=mat(T,{color:"#3a4148",metalness:.7,roughness:.35});const jaw=new T.Mesh(new T.SphereGeometry(.15,24,12,-Math.PI*.42,Math.PI*.84,Math.PI*.55,Math.PI*.3),mm);jaw.material.side=T.DoubleSide;jaw.position.set(HC[0],HC[1]-.03,HC[2]+.01);hd.add(jaw);for(let i=0;i<4;i++)bx(T,hd,.006,.04,.006,blk,(i-1.5)*.02,HC[1]-.12,HC[2]+.145)}
+  if(Hm>=3&&Hm<=4){cy3(T,hd,.06,.06,.045,blk,-.16,HC[1]-.05,HC[2],0,0,Math.PI/2);cy3(T,hd,.06,.06,.045,blk,.16,HC[1]-.05,HC[2],0,0,Math.PI/2);sp(T,hd,.012,glowMat(T,"#ffffff",2),.17,HC[1]+.03,HC[2]+.08)}
+  if(Hm===4){/* 戰情頭盔：大片發光 HUD 面罩＋天線 */const vz=new T.Mesh(new T.SphereGeometry(.165,28,12,-Math.PI*.36,Math.PI*.72,Math.PI*.42,Math.PI*.2),new T.MeshStandardMaterial({color:lin(T,v),emissive:lin(T,v),emissiveIntensity:1.2,transparent:true,opacity:.55,side:T.DoubleSide,metalness:.2,roughness:.1}));
+    vz.position.set(HC[0],HC[1]-.02,HC[2]+.01);hd.add(vz);cy3(T,hd,.004,.004,.26,blk2,.12,HC[1]+.2,HC[2]-.06,0,0,-.12);sp(T,hd,.013,gl,.136,HC[1]+.33,HC[2]-.06);
+    const hr=new T.Mesh(new T.TorusGeometry(.2,.003,6,40),gl);hr.rotation.x=Math.PI/2;hr.position.set(HC[0],HC[1]+.12,HC[2]);hd.add(hr);D3.halo=hr}
+  if(Hm===5){/* 全罩戰術面具：亮面全罩＋V 型發光眼縫＋頭冠 */const hm=mat(T,{color:"#0e1115",metalness:.9,roughness:.12});
+    const s1=new T.Mesh(new T.SphereGeometry(.165,32,20),hm);s1.position.set(HC[0],HC[1]-.02,HC[2]);s1.scale.set(1,1.1,1.12);hd.add(s1);
+    for(const i of[-1,1])bx(T,hd,.08,.014,.01,gl,i*.045,HC[1]-.0,HC[2]+.178,0,i*.35,i*.28);
+    rb(T,hd,.09,.06,.05,.02,blk2,0,HC[1]-.1,HC[2]+.16);for(let i=0;i<3;i++)bx(T,hd,.06,.004,.004,gl,0,HC[1]-.115+i*.014,HC[2]+.188);
+    const fin=new T.Mesh(rbox(T,.02,.12,.22,.01),mat(T,{color:"#1d2229",metalness:.9,roughness:.15}));fin.position.set(0,HC[1]+.17,HC[2]-.02);hd.add(fin);bx(T,hd,.006,.006,.2,gl,0,HC[1]+.235,HC[2]-.02)}
   att("Head",hd,0,0,0);
-  /* ---- 手臂：臂章、護臂、階級 ---- */
-  if(cls){const bm=cls==="md"?mat(T,{color:"#eeeeee"}):mat(T,{color:cc,emissive:lin(T,cc),emissiveIntensity:.3});const a=grp();
-    cy3(T,a,.062,.062,.045,bm,0,.13,0,0,0,0,18);if(cls==="md")bx(T,a,.03,.03,.006,mat(T,{color:"#d93a3a"}),0,.13,-.064);
-    if(ms)cy3(T,a,.064,.064,.008,gold,0,.155,0,0,0,0,18);att("LeftArm",a,0,0,0)}
-  if(ri!=null&&ri>=0){const a=grp();bx(T,a,.05,.045,.012,gold,0,.1,.06);att("RightArm",a,0,0,0)}
-  if(A>=4)["LeftForeArm","RightForeArm","LeftLeg","RightLeg","LeftUpLeg","RightUpLeg"].forEach(n=>{const a=grp();bx(T,a,.008,.22,.008,gl,0,.14,.07);att(n,a,0,0,0)});
+  /* ---- 手臂：臂章、階級；兵種配件 ---- */
+  if(cls){const bm=cls==="md"?mat(T,{color:"#eeeeee"}):mat(T,{color:cc,emissive:lin(T,cc),emissiveIntensity:.35});const a=grp();
+    cy3(T,a,.066,.066,.045,bm,0,.16,0,0,0,0,18);if(cls==="md")bx(T,a,.03,.03,.006,mat(T,{color:"#d93a3a"}),0,.16,-.068);
+    if(ms)cy3(T,a,.068,.068,.008,gold,0,.185,0,0,0,0,18);att("LeftArm",a,0,0,0)}
+  if(ri!=null&&ri>=0){const a=grp();bx(T,a,.05,.045,.012,gold,0,.13,.07);att("RightArm",a,0,0,0)}
   if(cls==="sn")["LeftShoulder","RightShoulder"].forEach(n=>{const a=grp();for(let i=0;i<8;i++)bx(T,a,.022,.14+((i*7)%5)*.02,.008,mat(T,{color:["#55704a","#73884a","#3f5636"][i%3],roughness:1}),(i-3.5)*.02,.05,(i%2)*.03,.3,i,0);att(n,a,0,0,0)});
   if(cls==="en"){const a=grp();rb(T,a,.08,.1,.06,.015,mat(T,{color:"#6b5a3a"}),.0,-.1,.12);cy3(T,a,.008,.008,.12,mat(T,{color:"#aab3bb",metalness:.9,roughness:.2}),.02,0,.12);att("RightUpLeg",a,0,0,0)}
-  if(cls==="cm"){const a=grp();const t=new T.Mesh(new T.TorusGeometry(.1,.006,8,24,Math.PI),gold);t.rotation.set(0,0,-1.6);t.position.set(-.08,.06,.16);a.add(t);att("Spine2",a,0,0,0)}
+  if(cls==="cm"){const a=grp();const t=new T.Mesh(new T.TorusGeometry(.1,.006,8,24,Math.PI),gold);t.rotation.set(0,0,-1.6);t.position.set(-.1,.08,.24);a.add(t);att("Spine2",a,0,0,0)}
   /* ---- 武器（右手） ---- */
   const gun=gun3D(T,G);const gw=grp();gw.add(gun);gun.position.set(-.03,.085,0);
   {const hb=bone("RightHand");const py=D3.pivot.rotation.y;D3.pivot.rotation.y=0;D3.mixer.update(0);root.updateMatrixWorld(true);
