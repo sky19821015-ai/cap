@@ -344,6 +344,13 @@ textarea.code{width:100%;background:#0d1012;color:var(--fg);border:1px solid var
 .cchip{display:inline-flex;gap:4px;align-items:center;background:rgba(10,12,13,.75);border:1px solid var(--cc);color:var(--cc);padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 .cchip svg{width:16px;height:16px}
 @media (prefers-reduced-motion:reduce){.cban,.shake,.flash.on,.loot,.evac .heli,.evac .bar i,.chipbtn.gate,.hp.low .seg i{animation:none}.evac .bar i{width:100%}}
+.has3d>svg{display:none!important}
+.op3d{display:block;cursor:grab;filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
+.op3d:active{cursor:grabbing}
+
+.stage:has(.has3d) .ring{display:none}
+.d3hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:rgba(200,242,58,.75);pointer-events:none;animation:d3h 5s forwards;white-space:nowrap}
+@keyframes d3h{0%,70%{opacity:1}100%{opacity:0}}
 </style>
 
 <div class="wrap" id="wrap">
@@ -851,7 +858,7 @@ function report(){navbar("rep");
     <button class="btn ghost sm" id="toWb" style="margin-bottom:8px">打開錯題本（看你選的答案和解析）</button>
     <div class="stack" style="gap:6px">${weak.length?weak.map(([id,r])=>{const q=QMAP[id];
       return`<div class="wk"><span class="num muted" style="font-weight:500">${q.y} 年第 ${q.n} 題・${SUBJ[q.s].name}・錯 ${r.w} 次／對 ${r.c} 次</span><span>${esc((q.q||"（圖表題）").replace(/\n/g," ").slice(0,60))}…</span></div>`}).join(""):`<p class="muted">還沒有答錯紀錄。</p>`}</div>
-    <div class="sec"><b>顯示與音效</b><span class="eyebrow">SETTINGS</span></div><div class="slab stack" style="gap:12px"><div class="setrow"><span>題目字體</span><div class="filt">${FZ.map((f,i)=>`<button data-fzset="${i}" class="${i===fzI()?"on":""}">${f.n}</button>`).join("")}</div></div><div class="setrow"><span>音效（開火、命中、爆炸、撤離）</span><div class="filt"><button data-sndset="0" class="${S.snd?"":"on"}">關</button><button data-sndset="1" class="${S.snd?"on":""}">開</button></div></div></div>
+    <div class="sec"><b>顯示與音效</b><span class="eyebrow">SETTINGS</span></div><div class="slab stack" style="gap:12px"><div class="setrow"><span>題目字體</span><div class="filt">${FZ.map((f,i)=>`<button data-fzset="${i}" class="${i===fzI()?"on":""}">${f.n}</button>`).join("")}</div></div><div class="setrow"><span>3D 人物（大廳、軍械庫；手機較舊或會燙可關閉）<br><small class="muted">人物模型：Mixamo 角色 Vanguard</small></span><div class="filt"><button data-d3set="0" class="${S.d3===false?"on":""}">關</button><button data-d3set="1" class="${S.d3===false?"":"on"}">開</button></div></div><div class="setrow"><span>音效（開火、命中、爆炸、撤離）</span><div class="filt"><button data-sndset="0" class="${S.snd?"":"on"}">關</button><button data-sndset="1" class="${S.snd?"on":""}">開</button></div></div></div>
     ${cloudReport()}${backupHTML()}
     <button class="btn ghost sm" id="reset" style="margin-top:4px">重置所有進度</button>`;
   $("#toWb").onclick=()=>wrongBook();bindUnits(app);bindBackup();
@@ -1338,6 +1345,193 @@ function cloudReport(){if(!CLOUD)return"";return`<div class="sec"><b>Google 雲�
 document.addEventListener("click",e=>{if(e.target.closest("[data-cloud-open]"))cloudSheet()});
 function cloudSetup(){return CLOUD_ON?`<div class="slab stack" style="gap:6px"><b>已經有存檔了？</b><p class="muted" style="margin:0">用之前登入過的 Google 帳號登入，就能取回進度。</p><button class="btn ghost" id="cloudPull">用 Google 帳號登入取回存檔</button></div>`:""}
 function bindCloudSetup(){const b=$("#cloudPull");if(b)b.onclick=()=>cConnect(r=>{if(r==="pulled"||S.cs)hq();else toast("雲端上還沒有存檔，請先報到建立新角色")})}
+
+/* ================= 3D 幹員 v2（大廳・軍械庫） =================
+   人物模型：three.js 範例中的 Soldier.glb（Mixamo「Vanguard」角色），
+   裝備、迷彩、武器、兵種配件為程式附加在骨架上。沒有 WebGL、載入失敗或關閉 3D 時保留原本的 2D 圖。 */
+const D3={loading:null,r:null,scene:null,cam:null,el:null,raf:0,yaw:0,vy:0,drag:null,lastTouch:0,t0:0,op:null,mode:"",failed:false,gltf:null,mixer:null,clock:null};
+const D3SRC={three:"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",gltf:"https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js",model:"soldier.glb"};
+const d3On=()=>S.d3!==false&&!D3.failed&&(()=>{try{const c=document.createElement("canvas");return !!(window.WebGLRenderingContext&&(c.getContext("webgl")||c.getContext("experimental-webgl")))}catch(e){return false}})();
+const jsLoad=src=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(src);document.head.appendChild(s)});
+function loadThree(){if(D3.loading)return D3.loading;
+  D3.loading=(window.THREE?Promise.resolve():jsLoad(D3SRC.three)).then(()=>THREE.GLTFLoader?0:jsLoad(D3SRC.gltf))
+    .then(()=>new Promise((res,rej)=>new THREE.GLTFLoader().load(D3SRC.model,g=>{D3.gltf=g;res(THREE)},undefined,rej)));
+  D3.loading.catch(()=>{D3.loading=null;D3.failed=true});return D3.loading}
+function mount3D(el,look,g,ri,mode){if(!el||!d3On())return;el.classList.add("ld3");
+  loadThree().then(T=>{if(!el.isConnected)return;try{build3D(T,el,look,g,ri,mode)}catch(e){console.warn("3D",e);D3.failed=true;el.classList.remove("ld3")}}).catch(()=>el.classList.remove("ld3"))}
+
+/* ---------- 材質與幾何工具 ---------- */
+const M3={};
+function lin(T,c){return new T.Color(c).convertSRGBToLinear()}
+function mat(T,o){o=Object.assign({roughness:.75,metalness:.1},o);if(typeof o.color==="string")o.color=lin(T,o.color);if(typeof o.emissive==="string")o.emissive=lin(T,o.emissive);return new T.MeshStandardMaterial(o)}
+function glowMat(T,c,i){return new T.MeshStandardMaterial({color:lin(T,c).multiplyScalar(.3),emissive:lin(T,c),emissiveIntensity:i||1.6,roughness:.4,metalness:0})}
+function bx(T,p,w,h,d,m,x,y,z,rx,ry,rz){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);p.add(o);return o}
+function cy3(T,p,rt,rb,h,m,x,y,z,rx,ry,rz,seg){const o=new T.Mesh(new T.CylinderGeometry(rt,rb,h,seg||14),m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);p.add(o);return o}
+function sp(T,p,r,m,x,y,z,sx,sy,sz){const o=new T.Mesh(new T.SphereGeometry(r,16,12),m);o.position.set(x,y,z);o.scale.set(sx||1,sy||1,sz||1);p.add(o);return o}
+/* 圓角盒（裝備外殼看起來不會太方） */
+function rbox(T,w,h,d,r){const s=new T.Shape(),x=-w/2,y=-h/2;r=Math.min(r,w/2,h/2);
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
+  const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:Math.min(.008,d/3),bevelSize:Math.min(.008,r),bevelSegments:2,curveSegments:5});g.translate(0,0,-d/2);return g}
+function rb(T,p,w,h,d,r,m,x,y,z,rx,ry,rz){const o=new T.Mesh(rbox(T,w,h,d,r),m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);p.add(o);return o}
+
+/* ---------- 武器 ---------- */
+function gun3D(T,G){const g=new T.Group(),gold=G===10,ac=GUN[G].c,k=GUN[G].k;
+  const ink=gold?mat(T,{color:"#8a6a12",metalness:.9,roughness:.3}):mat(T,{color:"#1d2226",metalness:.55,roughness:.42});
+  const d2=gold?mat(T,{color:"#d4a93a",metalness:.95,roughness:.22}):mat(T,{color:"#2f363c",metalness:.35,roughness:.6});
+  const d3=gold?mat(T,{color:"#f3d06a",metalness:.95,roughness:.18}):mat(T,{color:"#454f56",metalness:.5,roughness:.45});
+  const glow=glowMat(T,gold?"#fff1a8":ac,gold?1.2:2);
+  const L={ar:.62,smg:.46,dmr:.82,crb:.6,rail:.72,snp:.92,sg:.62,lmg:.74,gl:.56,laser:.7,gold:.66}[k]||.62;
+  rb(T,g,.2,.07,.04,.02,d2,-.1,-.005,0);                      // 槍托
+  rb(T,g,.25,.08,.05,.012,ink,.1,0,0);                        // 機匣
+  rb(T,g,.035,.1,.035,.01,d2,.03,-.08,0,0,0,.25);             // 握把
+  if(k!=="gl"&&k!=="sg")rb(T,g,.045,k==="lmg"?.06:.14,.032,.008,d2,.16,-.1,0,0,0,-.18);
+  rb(T,g,L-.24,.058,.046,.012,d3,.22+(L-.24)/2,.004,0);       // 護木
+  cy3(T,g,.011,.011,.17,ink,L+.06,.004,0,0,0,Math.PI/2,10);   // 槍管
+  bx(T,g,L-.12,.006,.048,glow,.12+(L-.12)/2,.035,0);           // 發光條
+  if(k==="dmr"||k==="snp"){const len=k==="snp"?.26:.18;cy3(T,g,.024,.024,len,ink,.16,.08,0,0,0,Math.PI/2);cy3(T,g,.032,.032,.03,d3,.16-len/2,.08,0,0,0,Math.PI/2);cy3(T,g,.032,.032,.03,d3,.16+len/2,.08,0,0,0,Math.PI/2);
+    cy3(T,g,.024,.024,.004,glow,.16+len/2+.016,.08,0,0,0,Math.PI/2);bx(T,g,.03,.04,.02,ink,.12,.05,0);bx(T,g,.03,.04,.02,ink,.2,.05,0)}
+  else if(k==="smg"){rb(T,g,.06,.04,.04,.01,ink,.1,.062,0);sp(T,g,.007,glowMat(T,"#ff5050",2.5),.13,.068,0)}
+  else{rb(T,g,.08,.05,.044,.01,ink,.1,.068,0);bx(T,g,.055,.028,.004,glow,.1,.07,.024)}
+  if(k==="rail")for(let i=0;i<4;i++)cy3(T,g,.038,.038,.018,glow,.36+i*.07,.004,0,0,0,Math.PI/2);
+  if(k==="snp"){bx(T,g,.02,.12,.012,d3,L-.05,-.07,.02,0,0,.35);bx(T,g,.02,.12,.012,d3,L-.05,-.07,-.02,0,0,-.35)}
+  if(k==="sg"){cy3(T,g,.022,.022,L-.1,ink,.12+(L-.1)/2,-.04,0,0,0,Math.PI/2);rb(T,g,.12,.05,.06,.015,d2,.4,-.04,0)}
+  if(k==="lmg"){rb(T,g,.11,.1,.08,.015,d3,.16,-.1,0);bx(T,g,.11,.012,.082,glow,.16,-.09,0)}
+  if(k==="gl"){cy3(T,g,.07,.07,.07,ink,.1,-.04,0,Math.PI/2,0,0);cy3(T,g,.015,.015,.072,glow,.1,-.04,0,Math.PI/2,0,0);cy3(T,g,.045,.045,L-.15,d3,.15+(L-.15)/2,.01,0,0,0,Math.PI/2)}
+  if(k==="laser")for(let i=0;i<3;i++)rb(T,g,.02,.075,.06,.006,glow,.42+i*.08,.004,0);
+  if(gold)for(let i=0;i<3;i++)sp(T,g,.009,glowMat(T,"#fff8d0",2),.15+i*.18,.044,.025);
+  return g}
+
+/* ---------- 幹員（骨架附加裝備） ---------- */
+function op3D(T,look,gr,ri){
+  const lk=LOOKS[look]||LOOKS[0],c=lk.c,v=lk.v,A=gr.armor|0,Hm=gr.helm|0,bxT=gr.box==null?-1:gr.box,G=gr.gun|0,cls=gr.cls,ms=(gr.clv|0)>=5,cc=cls?clsOf(cls).c:"#888";
+  const src=D3.gltf,root=src.scene;root.rotation.set(0,Math.PI,0);
+  /* 清掉上一次附加的裝備 */
+  root.traverse(o=>{if(o.userData.gear)o.userData.dead=1});const dead=[];root.traverse(o=>{if(o.userData.dead)dead.push(o)});dead.forEach(o=>o.parent&&o.parent.remove(o));
+  const bone=n=>root.getObjectByName("mixamorig"+n);
+  const S0=bone("Hips").getWorldScale(new T.Vector3()).x||.01,K=1/S0;
+  /* 附加：pos/rot 以骨頭的局部軸，單位公尺 */
+  const att=(n,o,x,y,z,rx,ry,rz)=>{const b=bone(n);o.userData.gear=1;o.scale.multiplyScalar(K);o.position.set(x*K,y*K,z*K);o.rotation.set(rx||0,ry||0,rz||0);b.add(o);return o};
+  const grp=()=>new T.Group();
+  /* 材質：依亮度把貼圖分成「裝甲板」與「布料」兩區，分別上色（等級差異主要靠這裡） */
+  const P=[{pc:shade(c,.12),pm:.05,pr:.85},{pc:shade(c,-.05),pm:.12,pr:.7},{pc:shade(c,-.28),pm:.3,pr:.55},{pc:"#59626a",pm:.7,pr:.38},{pc:"#c6cfd5",pm:.92,pr:.2},{pc:"#1c2026",pm:.75,pr:.22}][A];
+  const fab=A===5?"#0e1013":shade(c,-.5);
+  root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(!o.userData.base)o.userData.base=o.material;const b=o.userData.base,m=b.clone();
+    if(o.name.indexOf("visor")>=0){m.color=lin(T,Hm>=3?"#1a2026":"#2c3238");m.metalness=.95;m.roughness=.1;
+      if(Hm>=4){m.emissive=lin(T,v);m.emissiveIntensity=Hm===5?.22:.3}}
+    else{const U={uPC:{value:lin(T,P.pc)},uFC:{value:lin(T,fab)},uPM:{value:P.pm},uPR:{value:P.pr},uGl:{value:lin(T,v)},uGI:{value:A>=4?1:0}};m.userData.U=U;
+      m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+        sh.fragmentShader="uniform vec3 uPC;uniform vec3 uFC;uniform float uPM;uniform float uPR;uniform vec3 uGl;uniform float uGI;\n"+sh.fragmentShader
+          .replace("#include <map_fragment>","#include <map_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));float pmk=smoothstep(.16,.34,lum);float edge=smoothstep(.06,.0,abs(lum-.22));\ndiffuseColor.rgb=mix(uFC*(.55+lum*1.6),uPC*(.45+lum*.9),pmk);")
+          .replace("#include <metalnessmap_fragment>","float metalnessFactor=mix(.15,uPM,pmk);")
+          .replace("#include <roughnessmap_fragment>","float roughnessFactor=mix(.85,uPR,pmk);")
+          .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uGl*edge*uGI*1.4;")};
+      m.customProgramCacheKey=()=>"cap"+A;m.color=new T.Color(1,1,1);m.needsUpdate=true}
+    o.material=m});
+  const kit=mat(T,{color:shade(c,-.35)}),blk=mat(T,{color:"#181c1f",roughness:.6,metalness:.3}),blk2=mat(T,{color:"#2a3035",roughness:.55,metalness:.35});
+  const gold=mat(T,{color:"#e8c25a",metalness:.9,roughness:.28}),gl=glowMat(T,v,2);
+  const vestM=[null,mat(T,{color:"#8b7650",roughness:.9}),mat(T,{color:"#2e3529",roughness:.85}),mat(T,{color:"#4a5258",metalness:.6,roughness:.4}),mat(T,{color:"#9aa4ac",metalness:.85,roughness:.28}),mat(T,{color:"#1a1e24",metalness:.7,roughness:.25})][A];
+  /* ---- 胸前（Spine2：Y 往上、Z 往前） ---- */
+  const ch=grp();
+  if(A>=1){const pn=A===1?2:3;for(let i=0;i<pn;i++)rb(T,ch,.075,.1,.045,.012,A>=3?blk2:(A===1?vestM:kit),(i-(pn-1)/2)*.085,-.13,.15)}
+  if(A>=4){bx(T,ch,.2,.006,.006,gl,0,.08,.175);bx(T,ch,.006,.14,.006,gl,-.07,.0,.175);bx(T,ch,.006,.14,.006,gl,.07,.0,.175)}
+  if(A===5){bx(T,ch,.006,.22,.006,gl,0,-.02,.18);bx(T,ch,.16,.006,.006,gl,0,-.1,.17)}
+  const nrib=ri==null?0:[4,7,10,13,15,17].filter(t=>ri>=t).length,RCc=["#c0392b","#2e86de","#27ae60","#8e44ad","#e67e22","#f1c40f"];
+  for(let i=0;i<nrib;i++)bx(T,ch,.034,.014,.008,mat(T,{color:RCc[i],roughness:.5}),.06+(i%3)*.037,.11-Math.floor(i/3)*.019,.175);
+  att("Spine2",ch,0,0,0);
+  /* ---- 背後 ---- */
+  const bk=grp();
+  if(bxT>=0){const bm=bxT===3?mat(T,{color:"#b6c0c7",metalness:.9,roughness:.22}):mat(T,{color:shade(c,-.3-bxT*.05),roughness:.9});
+    const sz=[[.24,.24,.1],[.28,.32,.13],[.32,.38,.16],[.3,.36,.14]][bxT];rb(T,bk,sz[0],sz[1],sz[2],.04,bm,0,-.02,-.17-sz[2]/2);
+    if(bxT>=1)rb(T,bk,sz[0]*.7,sz[1]*.35,.04,.012,mat(T,{color:shade(c,-.45)}),0,-.08,-.17-sz[2]-.015);
+    if(bxT===2)cy3(T,bk,.055,.055,.34,mat(T,{color:shade(c,-.5)}),0,.2,-.24,0,0,Math.PI/2);
+    if(bxT===3){bx(T,bk,.2,.01,.01,gl,0,0,-.17-sz[2]-.006);bx(T,bk,.2,.01,.01,gl,0,-.06,-.17-sz[2]-.006)}}
+  if(A>=4){cy3(T,bk,.05,.05,.24,blk2,.0,.02,-.2);cy3(T,bk,.03,.03,.25,gl,0,.02,-.2)}
+  if(cls==="dm"){cy3(T,bk,.045,.045,.7,mat(T,{color:"#4b5443",roughness:.8}),.12,.15,-.28,0,0,-.35);cy3(T,bk,.05,.04,.06,mat(T,{color:cc}),.12+Math.sin(.35)*.37,.15+Math.cos(.35)*.35,-.28,0,0,-.35)}
+  if(cls==="rc"){cy3(T,bk,.004,.004,.55,blk,-.1,.4,-.25,0,0,.12);sp(T,bk,.016,glowMat(T,cc,2.5),-.133,.68,-.25)}
+  att("Spine2",bk,0,0,0);
+  /* ---- 頭部（Head：Y 往上、Z 往前） ---- */
+  const hd=grp();
+  if(Hm>=2){rb(T,hd,.05,.03,.03,.01,blk2,0,.15,.12);const tm=mat(T,{color:"#20262a",metalness:.6,roughness:.35});
+    cy3(T,hd,.019,.019,.06,tm,-.028,.19,.13,Math.PI/2.6,0,0);cy3(T,hd,.019,.019,.06,tm,.028,.19,.13,Math.PI/2.6,0,0);
+    sp(T,hd,.013,glowMat(T,"#5dff8a",1.4),-.028,.212,.155);sp(T,hd,.013,glowMat(T,"#5dff8a",1.4),.028,.212,.155)}
+  if(Hm>=3){cy3(T,hd,.05,.05,.035,blk2,-.125,.08,.0,0,0,Math.PI/2);cy3(T,hd,.05,.05,.035,blk2,.125,.08,.0,0,0,Math.PI/2)}
+  if(Hm>=4){cy3(T,hd,.004,.004,.24,blk2,.11,.3,-.05,0,0,-.1);sp(T,hd,.012,gl,.122,.42,-.05)}
+  if(Hm===5){rb(T,hd,.1,.05,.05,.02,blk,0,.0,.12);for(let i=0;i<3;i++)bx(T,hd,.07,.005,.004,gl,0,-.01+i*.013,.148)}
+  if(Hm===1)bx(T,hd,.2,.012,.012,mat(T,{color:shade(c,-.2)}),0,.2,.1);
+  att("Head",hd,0,0,0);
+  /* ---- 手臂：臂章、護臂、階級 ---- */
+  if(cls){const bm=cls==="md"?mat(T,{color:"#eeeeee"}):mat(T,{color:cc,emissive:lin(T,cc),emissiveIntensity:.3});const a=grp();
+    cy3(T,a,.062,.062,.045,bm,0,.13,0,0,0,0,18);if(cls==="md")bx(T,a,.03,.03,.006,mat(T,{color:"#d93a3a"}),0,.13,-.064);
+    if(ms)cy3(T,a,.064,.064,.008,gold,0,.155,0,0,0,0,18);att("LeftArm",a,0,0,0)}
+  if(ri!=null&&ri>=0){const a=grp();bx(T,a,.05,.045,.012,gold,0,.1,.06);att("RightArm",a,0,0,0)}
+  if(A>=4)["LeftForeArm","RightForeArm","LeftLeg","RightLeg","LeftUpLeg","RightUpLeg"].forEach(n=>{const a=grp();bx(T,a,.008,.22,.008,gl,0,.14,.07);att(n,a,0,0,0)});
+  if(cls==="sn")["LeftShoulder","RightShoulder"].forEach(n=>{const a=grp();for(let i=0;i<8;i++)bx(T,a,.022,.14+((i*7)%5)*.02,.008,mat(T,{color:["#55704a","#73884a","#3f5636"][i%3],roughness:1}),(i-3.5)*.02,.05,(i%2)*.03,.3,i,0);att(n,a,0,0,0)});
+  if(cls==="en"){const a=grp();rb(T,a,.08,.1,.06,.015,mat(T,{color:"#6b5a3a"}),.0,-.1,.12);cy3(T,a,.008,.008,.12,mat(T,{color:"#aab3bb",metalness:.9,roughness:.2}),.02,0,.12);att("RightUpLeg",a,0,0,0)}
+  if(cls==="cm"){const a=grp();const t=new T.Mesh(new T.TorusGeometry(.1,.006,8,24,Math.PI),gold);t.rotation.set(0,0,-1.6);t.position.set(-.08,.06,.16);a.add(t);att("Spine2",a,0,0,0)}
+  /* ---- 武器（右手） ---- */
+  const gun=gun3D(T,G);const gw=grp();gw.add(gun);gun.position.set(-.03,.085,0);
+  {const hb=bone("RightHand");const py=D3.pivot.rotation.y;D3.pivot.rotation.y=0;D3.mixer.update(0);root.updateMatrixWorld(true);
+   const hq_=hb.getWorldQuaternion(new T.Quaternion()),dX=new T.Vector3(.55,-.62,.5).normalize(),dZ=new T.Vector3().crossVectors(dX,new T.Vector3(0,1,0)).normalize(),dY=new T.Vector3().crossVectors(dZ,dX);
+   const wq=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(dX,dY,dZ));D3.pivot.rotation.y=py;
+   att("RightHand",gw,0,.085,.025);gw.quaternion.copy(hq_.clone().invert().multiply(wq))}
+  /* ---- 光環粒子 ---- */
+  let aura=null;if(A>=4){const n=A===5?160:80,pos=new Float32Array(n*3),geo=new T.BufferGeometry();
+    for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=.35+Math.random()*.45;pos[i*3]=Math.cos(a)*r;pos[i*3+1]=Math.random()*1.9;pos[i*3+2]=Math.sin(a)*r}
+    geo.setAttribute("position",new T.BufferAttribute(pos,3));aura=new T.Points(geo,new T.PointsMaterial({color:lin(T,A===5?v:"#9fe8ff"),size:.022,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending}));}
+  return{root,aura,glow:gl,gunWrap:gw}}
+
+/* ---------- 場景與互動 ---------- */
+function build3D(T,el,look,g,ri,mode){
+  if(!D3.r){const r=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:"low-power"});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+    r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1;D3.r=r;
+    const sc=new T.Scene();sc.add(new T.HemisphereLight("#b4c4cc","#0c0e10",.45));
+    const key=new T.DirectionalLight("#fff1dc",1.6);key.position.set(1.8,3,3.2);sc.add(key);
+    const r1=new T.DirectionalLight("#c8f23a",1.6);r1.position.set(-3,2.2,-2.5);sc.add(r1);
+    const r2=new T.DirectionalLight("#46d3e6",1.5);r2.position.set(3,1.8,-2.5);sc.add(r2);
+    const fill=new T.PointLight("#ffb02e",.6,6);fill.position.set(-1.6,.7,1.6);sc.add(fill);
+    try{const pm=new T.PMREMGenerator(r),es=new T.Scene(),gs=new T.SphereGeometry(10,24,12),cols=[],pa=gs.attributes.position;
+      for(let i=0;i<pa.count;i++){const y=pa.getY(i)/10,c=lin(T,y>.3?"#cfd8de":y>-.1?"#59646b":"#121517");cols.push(c.r,c.g,c.b)}
+      gs.setAttribute("color",new T.Float32BufferAttribute(cols,3));es.add(new T.Mesh(gs,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
+      const pl=(c,x,y,z,w,h)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:lin(T,c),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
+      pl("#ffffff",3,6,5,4,2);pl("#c8f23a",-7,2,-5,3,5);pl("#46d3e6",7,2,-5,3,5);
+      sc.environment=pm.fromScene(es,.04).texture;pm.dispose()}catch(err){}
+    const cv=document.createElement("canvas");cv.width=cv.height=128;const x=cv.getContext("2d"),gr=x.createRadialGradient(64,64,4,64,64,64);gr.addColorStop(0,"rgba(0,0,0,.8)");gr.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=gr;x.fillRect(0,0,128,128);
+    const sh=new T.Mesh(new T.PlaneGeometry(1.4,1.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sc.add(sh);
+    const ring=new T.Mesh(new T.RingGeometry(.7,.725,72),new T.MeshBasicMaterial({color:lin(T,"#c8f23a"),transparent:true,opacity:.55,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.004;sc.add(ring);D3.ring=ring;
+    const ring2=new T.Mesh(new T.RingGeometry(.82,.826,72),new T.MeshBasicMaterial({color:lin(T,"#46d3e6"),transparent:true,opacity:.3,side:T.DoubleSide}));ring2.rotation.x=-Math.PI/2;ring2.position.y=.004;sc.add(ring2);
+    D3.scene=sc;D3.cam=new T.PerspectiveCamera(26,.56,.1,30);D3.clock=new T.Clock();
+    D3.pivot=new T.Group();sc.add(D3.pivot);D3.pivot.add(D3.gltf.scene);
+    D3.mixer=new T.AnimationMixer(D3.gltf.scene);const idle=D3.gltf.animations.find(a=>a.name==="Idle")||D3.gltf.animations[0];if(idle)D3.mixer.clipAction(idle).play();
+    const cvs=r.domElement;cvs.className="op3d";cvs.style.touchAction="pan-y";
+    cvs.addEventListener("pointerdown",e=>{D3.drag={x:e.clientX,yaw:D3.yaw};D3.vy=0});
+    window.addEventListener("pointermove",e=>{if(!D3.drag)return;const ny=D3.drag.yaw+(e.clientX-D3.drag.x)*.012;D3.vy=ny-D3.yaw;D3.yaw=ny;D3.lastTouch=performance.now()});
+    window.addEventListener("pointerup",()=>{if(D3.drag){D3.lastTouch=performance.now();D3.drag=null}});
+    window.addEventListener("pointercancel",()=>{D3.drag=null});
+    cvs.addEventListener("dblclick",()=>{D3.yaw=0;D3.vy=0})}
+  if(D3.op&&D3.op.aura)D3.pivot.remove(D3.op.aura);
+  D3.op=op3D(T,look,g,ri);if(D3.op.aura)D3.pivot.add(D3.op.aura);D3.mode=mode;D3.yaw=0;D3.vy=0;
+  const host=el;host.classList.remove("ld3");host.classList.add("has3d");const cvs=D3.r.domElement;
+  let hint=host.querySelector(".d3hint");if(!hint&&mode==="lobby"){hint=document.createElement("div");hint.className="d3hint";hint.textContent="↔ 拖曳旋轉";host.appendChild(hint)}
+  host.appendChild(cvs);D3.el=host;
+  const fit=()=>{const w=host.clientWidth||200,h=Math.round(w*1.8);D3.r.setSize(w,h,false);cvs.style.width=w+"px";cvs.style.height=h+"px";D3.cam.aspect=w/h;
+    D3.cam.position.set(0,1.05,5.15);D3.cam.lookAt(0,.95,0);D3.cam.updateProjectionMatrix()};
+  fit();D3.fit=fit;D3.t0=performance.now();
+  if(!D3.raf){const loop=t=>{if(!D3.el||!D3.el.isConnected){D3.raf=0;D3.el=null;return}D3.raf=requestAnimationFrame(loop);if(document.hidden)return;
+      const s=(t-D3.t0)/1000,op=D3.op,dt=Math.min(.05,D3.clock.getDelta());
+      if(!D3.drag){D3.yaw+=D3.vy;D3.vy*=.92;if(t-D3.lastTouch>2500)D3.yaw+=(Math.sin(s*.4)*.35-D3.yaw)*.015}
+      D3.pivot.rotation.y=D3.yaw;D3.mixer.update(dt);
+      op.glow.emissiveIntensity=1.8+Math.sin(s*3)*.6;if(D3.ring)D3.ring.material.opacity=.45+Math.sin(s*2)*.15;
+      if(op.aura){const p=op.aura.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)+.004;if(y>1.95)y=0;p.setY(i,y)}p.needsUpdate=true;op.aura.rotation.y=s*.3}
+      D3.r.render(D3.scene,D3.cam)};D3.raf=requestAnimationFrame(loop)}}
+window.addEventListener("resize",()=>{if(D3.el&&D3.el.isConnected&&D3.fit)D3.fit()});
+
+/* 掛到大廳與軍械庫 */
+{const _hq=hq;hq=function(...a){const r=_hq.apply(this,a);mount3D(app.querySelector(".stage .opfig"),S.look,gearNow(),rankIdx(),"lobby");return r};
+ const _shop=shop;shop=function(...a){const r=_shop.apply(this,a);mount3D(app.querySelector(".loadout .opsm"),S.look,gearNow(),rankIdx(),"armory");return r}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-d3set]");if(!b)return;S.d3=b.dataset.d3set==="1";save();
+  document.querySelectorAll("[data-d3set]").forEach(x=>x.classList.toggle("on",(x.dataset.d3set==="1")===(S.d3!==false)));
+  if(!S.d3&&D3.r){const c=D3.r.domElement;if(c.parentNode){c.parentNode.classList.remove("has3d");c.remove()}D3.el=null}
+  if(S.d3)D3.failed=false;toast(S.d3===false?"3D 人物：關（改用 2D 圖）":"3D 人物：開")});
 
 hq();
 
