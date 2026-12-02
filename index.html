@@ -347,6 +347,7 @@ textarea.code{width:100%;background:#0d1012;color:var(--fg);border:1px solid var
 .enlist .opfig.has3d{left:66%}
 .s3{display:block;width:100%;height:auto}
 .pv img.s3{width:62px}
+.gpic{width:210px;max-width:72%}
 .gpic img.s3{width:100%}
 .has3d>svg{display:none!important}
 .op3d{display:block;cursor:grab;filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
@@ -1381,15 +1382,15 @@ function rbox(T,w,h,d,r){const s=new T.Shape(),x=-w/2,y=-h/2;r=Math.min(r,w/2,h/
 function rb(T,p,w,h,d,r,m,x,y,z,rx,ry,rz){const o=new T.Mesh(rbox(T,w,h,d,r),m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);p.add(o);return o}
 
 /* ---------- 武器：Quaternius「Modular Sci-Fi Guns」（CC0）模型，依武器重新上色 ---------- */
-const GSTY={ar:{b:"#4a5157",L:.72},smg:{b:"#55633a",L:.58},dmr:{b:"#a3825a",L:.92},crb:{b:"#4a4563",L:.74,e:1},rail:{b:"#e9edf0",L:.86,e:1.6},snp:{b:"#2a2f33",L:1.02,e:1},
-  sg:{b:"#7a4a2a",L:.7},lmg:{b:"#4b5636",L:.82},gl:{b:"#d9692a",L:.74},laser:{b:"#f4e9f0",L:.8,e:2},gold:{b:"#d4a93a",L:.78,e:1.2,gold:1}};
+const GSTY={ar:{b:"#3a4147",L:.8},smg:{b:"#4a5233",L:.66},dmr:{b:"#8b7352",L:1.0},crb:{b:"#2f3444",L:.82,e:1.2},rail:{b:"#cfd6db",L:.95,e:1.8,m:.9},snp:{b:"#2a2f33",L:1.12,e:1.2},
+  sg:{b:"#5a3c26",L:.78},lmg:{b:"#454e33",L:.9},gl:{b:"#3b3f44",L:.8},laser:{b:"#dfe3e8",L:.88,e:2.2,m:.9},gold:{b:"#d4a93a",L:.86,e:1.4,gold:1}};
 function gun3D(T,G){const k=GUN[G].k,st=GSTY[k],src=D3.guns[k],out=new T.Group();if(!src)return out;
   const g=src.clone(true),ac=GUN[G].c;
   g.traverse(o=>{if(!o.isMesh)return;const n=(o.material.name||"");let m;
-    if(n==="White")m=mat(T,{color:st.b,metalness:st.gold?.95:.35,roughness:st.gold?.2:.45});
-    else if(n==="Main")m=st.e?glowMat(T,st.gold?"#fff1a8":ac,st.e):mat(T,{color:ac,metalness:.3,roughness:.4});
-    else if(n==="Grey")m=mat(T,{color:st.gold?"#a8841c":"#2a3036",metalness:.6,roughness:.4});
-    else m=mat(T,{color:st.gold?"#6b5212":"#121518",metalness:.55,roughness:.45});
+    if(n==="White")m=mat(T,{color:st.b,metalness:st.gold?.95:(st.m||.55),roughness:st.gold?.18:.32});
+    else if(n==="Main")m=st.e?glowMat(T,st.gold?"#fff1a8":ac,st.e):mat(T,{color:ac,metalness:.4,roughness:.35});
+    else if(n==="Grey")m=mat(T,{color:st.gold?"#a8841c":"#2b3137",metalness:.75,roughness:.3});
+    else m=mat(T,{color:st.gold?"#6b5212":"#14171a",metalness:.7,roughness:.35});
     o.material=m});
   const bb=new T.Box3().setFromObject(g),sz=bb.getSize(new T.Vector3()),sc=st.L/sz.x;g.scale.setScalar(sc);
   bb.setFromObject(g);const mn=bb.min,mx=bb.max,len=mx.x-mn.x,h=mx.y-mn.y;
@@ -1518,8 +1519,8 @@ function op3D(T,look,gr,ri){
   if(cls==="cm"){const a=grp();const t=new T.Mesh(new T.TorusGeometry(.1,.006,8,24,Math.PI),gold);t.rotation.set(0,0,-1.6);t.position.set(-.1,.08,.24);a.add(t);att("Spine2",a,0,0,0)}
   /* ---- 武器（右手） ---- */
   const gun=gun3D(T,G);const gw=grp();gw.add(gun);
-  {const dir=new T.Vector3(.82,.5,.28).normalize(),up0=new T.Vector3(0,1,0),z=new T.Vector3().crossVectors(dir,up0).normalize(),y=new T.Vector3().crossVectors(z,dir);
-   att("Spine2",gw,-.14,-.12,.27);gw.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(dir,y,z));}
+  {const dir=new T.Vector3(.6,.67,-.36).normalize(),up0=new T.Vector3(0,1,0),z=new T.Vector3().crossVectors(dir,up0).normalize(),y=new T.Vector3().crossVectors(z,dir);
+   att("Spine2",gw,-.13,-.2,.28);gw.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(dir,y,z));}
   /* ---- 光環粒子 ---- */
   let aura=null;if(A>=4){const n=A===5?160:80,pos=new Float32Array(n*3),geo=new T.BufferGeometry();
     for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=.35+Math.random()*.45;pos[i*3]=Math.cos(a)*r;pos[i*3+1]=Math.random()*1.9;pos[i*3+2]=Math.sin(a)*r}
