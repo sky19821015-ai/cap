@@ -1425,17 +1425,22 @@ function op3D(T,look,gr,ri){
   /* 材質：依亮度把貼圖分成「裝甲板」與「布料」兩區，分別上色（等級差異主要靠這裡） */
   const P=[{pc:shade(c,.12),pm:.05,pr:.85},{pc:shade(c,-.05),pm:.12,pr:.7},{pc:shade(c,-.28),pm:.3,pr:.55},{pc:"#59626a",pm:.7,pr:.38},{pc:"#c6cfd5",pm:.92,pr:.2},{pc:"#1c2026",pm:.75,pr:.22}][A];
   const fab=A===5?"#0e1013":shade(c,-.5);
+  /* 頭盔：直接改模型本身頭盔區塊（綁定姿勢 z>150cm）的顏色與材質 */
+  const HP=[{pc:shade(c,.05),fc:shade(c,-.45),pm:.05,pr:.95,gi:0},{pc:shade(c,-.18),fc:shade(c,-.55),pm:.15,pr:.7,gi:0},{pc:"#3c4636",fc:"#1d2219",pm:.3,pr:.5,gi:0},
+    {pc:"#353d44",fc:"#15191c",pm:.75,pr:.32,gi:0},{pc:"#c9d1d6",fc:"#2a3036",pm:.95,pr:.14,gi:1},{pc:"#101216",fc:"#060708",pm:.9,pr:.12,gi:1.4}][Math.max(0,Math.min(5,Hm))];
+  const VZ=[["#22272b",0],["#3a2a14",.15],["#0f2a18",.35],["#1a1408",.0],[v,.16],[v,.3]][Math.max(0,Math.min(5,Hm))];
   root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(!o.userData.base)o.userData.base=o.material;else if(o.material!==o.userData.base)o.material.dispose();const b=o.userData.base,m=b.clone();
-    if(o.name.indexOf("visor")>=0){m.color=lin(T,Hm>=3?"#1a2026":"#2c3238");m.metalness=.95;m.roughness=.1;
-      if(Hm>=4){m.emissive=lin(T,v);m.emissiveIntensity=Hm===5?.22:.3}}
-    else{const U={uPC:{value:lin(T,P.pc)},uFC:{value:lin(T,fab)},uPM:{value:P.pm},uPR:{value:P.pr},uGl:{value:lin(T,v)},uGI:{value:A>=4?1:0}};m.userData.U=U;
+    if(o.name.indexOf("visor")>=0){m.color=lin(T,Hm===3?"#b08a3a":VZ[0]);m.metalness=.95;m.roughness=Hm===3?.08:.12;m.emissive=lin(T,VZ[0]);m.emissiveIntensity=VZ[1];if(Hm>=4){m.color=lin(T,shade(v,-.82));m.emissiveIntensity=0}}
+    else{const U={uPC:{value:lin(T,P.pc)},uFC:{value:lin(T,fab)},uPM:{value:P.pm},uPR:{value:P.pr},uGl:{value:lin(T,v)},uGI:{value:A>=4?1:0},
+        uHPC:{value:lin(T,HP.pc)},uHFC:{value:lin(T,HP.fc)},uHPM:{value:HP.pm},uHPR:{value:HP.pr},uHGI:{value:HP.gi}};m.userData.U=U;
       m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-        sh.fragmentShader="uniform vec3 uPC;uniform vec3 uFC;uniform float uPM;uniform float uPR;uniform vec3 uGl;uniform float uGI;\n"+sh.fragmentShader
-          .replace("#include <map_fragment>","#include <map_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));float pmk=smoothstep(.16,.34,lum);float edge=smoothstep(.06,.0,abs(lum-.22));\ndiffuseColor.rgb=mix(uFC*(.55+lum*1.6),uPC*(.45+lum*.9),pmk);")
-          .replace("#include <metalnessmap_fragment>","float metalnessFactor=mix(.15,uPM,pmk);")
-          .replace("#include <roughnessmap_fragment>","float roughnessFactor=mix(.85,uPR,pmk);")
-          .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uGl*edge*uGI*1.4;")};
-      m.customProgramCacheKey=()=>"cap"+A;m.color=new T.Color(1,1,1);m.needsUpdate=true}
+        sh.vertexShader="varying float vBZ;varying float vBX;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvBZ=position.z;vBX=position.x;");
+        sh.fragmentShader="uniform vec3 uPC;uniform vec3 uFC;uniform float uPM;uniform float uPR;uniform vec3 uGl;uniform float uGI;uniform vec3 uHPC;uniform vec3 uHFC;uniform float uHPM;uniform float uHPR;uniform float uHGI;varying float vBZ;varying float vBX;\n"+sh.fragmentShader
+          .replace("#include <map_fragment>","#include <map_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));float pmk=smoothstep(.16,.34,lum);float edge=smoothstep(.06,.0,abs(lum-.22));\nfloat hmk=smoothstep(149.,152.,vBZ)*(1.-smoothstep(13.,16.,abs(vBX)));\nvec3 bodyC=mix(uFC*(.55+lum*1.6),uPC*(.45+lum*.9),pmk);vec3 helmC=mix(uHFC*(.55+lum*1.6),uHPC*(.5+lum*.8),pmk);\ndiffuseColor.rgb=mix(bodyC,helmC,hmk);")
+          .replace("#include <metalnessmap_fragment>","float metalnessFactor=mix(mix(.15,uPM,pmk),mix(.2,uHPM,pmk),hmk);")
+          .replace("#include <roughnessmap_fragment>","float roughnessFactor=mix(mix(.85,uPR,pmk),mix(.8,uHPR,pmk),hmk);")
+          .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uGl*edge*mix(uGI,uHGI,hmk)*1.4;")};
+      m.customProgramCacheKey=()=>"cap3";m.color=new T.Color(1,1,1);m.needsUpdate=true}
     o.material=m});
   const kit=mat(T,{color:shade(c,-.35),roughness:.9}),blk=mat(T,{color:"#181c1f",roughness:.55,metalness:.35}),blk2=mat(T,{color:"#2a3035",roughness:.5,metalness:.4});
   const gold=mat(T,{color:"#e8c25a",metalness:.9,roughness:.28}),gl=glowMat(T,v,2.2);
@@ -1485,25 +1490,24 @@ function op3D(T,look,gr,ri){
   if(cls==="dm"){cy3(T,bk,.045,.045,.7,mat(T,{color:"#4b5443",roughness:.8}),.15,.15,BZ-.12,0,0,-.35);cy3(T,bk,.05,.04,.06,mat(T,{color:cc}),.15+Math.sin(.35)*.37,.15+Math.cos(.35)*.35,BZ-.12,0,0,-.35)}
   if(cls==="rc"){cy3(T,bk,.004,.004,.55,blk,-.12,.42,BZ-.1,0,0,.12);sp(T,bk,.016,glowMat(T,cc,2.5),-.153,.7,BZ-.1)}
   att("Spine2",bk,0,0,0);
-  /* ---- 頭盔（Head：Y 往上、Z 往前；頭部中心約在 (0,.15,.03)） ---- */
-  const hd=grp(),HC=[0,.15,.035];
-  const dome=(r,m,sy)=>{const o=new T.Mesh(new T.SphereGeometry(r,28,16,0,Math.PI*2,0,Math.PI*.56),m);o.position.set(HC[0],HC[1]-.01,HC[2]-.005);o.scale.set(1,sy||1,1.08);hd.add(o);return o};
-  if(Hm===0){/* 無頭盔：軟帽 */const hm=mat(T,{color:shade(c,-.1),roughness:1});dome(.14,hm,.75);cy3(T,hd,.2,.2,.008,hm,HC[0],HC[1]-.01,HC[2]+.01,0,0,0,24)}
-  if(Hm>=1&&Hm<=4){const hm=Hm===1?mat(T,{color:shade(c,-.05),roughness:.85}):Hm===2?mat(T,{color:"#3a4434",roughness:.7}):Hm===3?mat(T,{color:"#2b3136",roughness:.45,metalness:.5}):mat(T,{color:"#1e2328",roughness:.3,metalness:.75});
-    dome(.155,hm);rb(T,hd,.02,.05,.2,.008,blk2,-.15,HC[1]+.01,HC[2]);rb(T,hd,.02,.05,.2,.008,blk2,.15,HC[1]+.01,HC[2]);rb(T,hd,.06,.04,.02,.008,blk2,0,HC[1]+.1,HC[2]+.15)}
-  if(Hm===2||Hm===3){/* 夜視鏡（四眼） */const tm=mat(T,{color:"#161a1d",metalness:.6,roughness:.3}),g2=glowMat(T,"#5dff8a",2.2);
-    rb(T,hd,.13,.04,.04,.012,tm,0,HC[1]+.06,HC[2]+.17);[-.045,-.016,.016,.045].forEach((x,i)=>{const r=i%3?.016:.013;cy3(T,hd,r,r,.06,tm,x,HC[1]+.05,HC[2]+.21,Math.PI/2,0,0);cy3(T,hd,r*.8,r*.8,.004,g2,x,HC[1]+.05,HC[2]+.242,Math.PI/2,0,0)})}
-  if(Hm===3){const mm=mat(T,{color:"#3a4148",metalness:.7,roughness:.35});const jaw=new T.Mesh(new T.SphereGeometry(.15,24,12,-Math.PI*.42,Math.PI*.84,Math.PI*.55,Math.PI*.3),mm);jaw.material.side=T.DoubleSide;jaw.position.set(HC[0],HC[1]-.03,HC[2]+.01);hd.add(jaw);for(let i=0;i<4;i++)bx(T,hd,.006,.04,.006,blk,(i-1.5)*.02,HC[1]-.12,HC[2]+.145)}
-  if(Hm>=3&&Hm<=4){cy3(T,hd,.06,.06,.045,blk,-.16,HC[1]-.05,HC[2],0,0,Math.PI/2);cy3(T,hd,.06,.06,.045,blk,.16,HC[1]-.05,HC[2],0,0,Math.PI/2);sp(T,hd,.012,glowMat(T,"#ffffff",2),.17,HC[1]+.03,HC[2]+.08)}
-  if(Hm===4){/* 戰情頭盔：大片發光 HUD 面罩＋天線 */const vz=new T.Mesh(new T.SphereGeometry(.165,28,12,-Math.PI*.36,Math.PI*.72,Math.PI*.42,Math.PI*.2),new T.MeshStandardMaterial({color:lin(T,v),emissive:lin(T,v),emissiveIntensity:1.2,transparent:true,opacity:.55,side:T.DoubleSide,metalness:.2,roughness:.1}));
-    vz.position.set(HC[0],HC[1]-.02,HC[2]+.01);hd.add(vz);cy3(T,hd,.004,.004,.26,blk2,.12,HC[1]+.2,HC[2]-.06,0,0,-.12);sp(T,hd,.013,gl,.136,HC[1]+.33,HC[2]-.06);
-    const hr=new T.Mesh(new T.TorusGeometry(.2,.003,6,40),gl);hr.rotation.x=Math.PI/2;hr.position.set(HC[0],HC[1]+.12,HC[2]);hd.add(hr);D3.halo=hr}
-  if(Hm===5){/* 全罩戰術面具：亮面全罩＋V 型發光眼縫＋頭冠 */const hm=mat(T,{color:"#0e1115",metalness:.9,roughness:.12});
-    const s1=new T.Mesh(new T.SphereGeometry(.165,32,20),hm);s1.position.set(HC[0],HC[1]-.02,HC[2]);s1.scale.set(1,1.1,1.12);hd.add(s1);
-    for(const i of[-1,1])bx(T,hd,.08,.014,.01,gl,i*.045,HC[1]-.0,HC[2]+.178,0,i*.35,i*.28);
-    rb(T,hd,.09,.06,.05,.02,blk2,0,HC[1]-.1,HC[2]+.16);for(let i=0;i<3;i++)bx(T,hd,.06,.004,.004,gl,0,HC[1]-.115+i*.014,HC[2]+.188);
-    const fin=new T.Mesh(rbox(T,.02,.12,.22,.01),mat(T,{color:"#1d2229",metalness:.9,roughness:.15}));fin.position.set(0,HC[1]+.17,HC[2]-.02);hd.add(fin);bx(T,hd,.006,.006,.2,gl,0,HC[1]+.235,HC[2]-.02)}
-  att("Head",hd,0,0,0);
+  /* ---- 頭盔配件：用模型綁定座標（公分；z 往上、y 往前）掛在頭骨上 ---- */
+  {let skm=null;root.traverse(o=>{if(o.isSkinnedMesh&&o.name==="vanguard_Mesh")skm=o});const hb=bone("Head");
+   if(skm){const hi=skm.skeleton.bones.indexOf(hb),HG=new T.Group();HG.matrixAutoUpdate=false;HG.matrix.copy(skm.skeleton.boneInverses[hi]).multiply(skm.bindMatrix);HG.userData.gear=1;hb.add(HG);
+    const cm=new T.Group();cm.scale.setScalar(100);HG.add(cm);/* cm 內用公尺建模，再放大 100 倍到公分 */
+    const at=(o,x,y,z)=>{o.position.set(x/100,y/100,z/100);cm.add(o);return o};const G=()=>new T.Group();
+    const tm=mat(T,{color:"#15181b",metalness:.7,roughness:.3}),tm2=mat(T,{color:"#2b3237",metalness:.6,roughness:.35});
+    if(Hm===1||Hm===2){/* 頭盔側軌 */for(const i of[-1,1]){const r=G();rb(T,r,.012,.05,.09,.004,tm2,0,0,0,0,0,0);r.rotation.set(Math.PI/2,0,0);at(r,i*10.5,1,172)}}
+    if(Hm===2||Hm===3){/* 夜視鏡：掛在額頭 */const n=G();rb(T,n,.07,.03,.035,.008,tm,0,0,0);
+      [-.03,-.011,.011,.03].forEach((x,i)=>{const r=i%3?.012:.010,t=cy3(T,n,r,r,.05,tm,x,-.01,.035,Math.PI/2,0,0,14);cy3(T,n,r*.78,r*.78,.003,glowMat(T,"#5dff8a",2.4),x,-.01,.061,Math.PI/2,0,0,14)});
+      n.scale.setScalar(.8);n.rotation.set(-Math.PI/2-.35,0,0);at(n,0,10.5,178)}
+    if(Hm>=3&&Hm<=4){/* 耳罩＋側燈 */for(const i of[-1,1]){const e=G();cy3(T,e,.042,.042,.03,tm,0,0,0,0,0,Math.PI/2,18);cy3(T,e,.03,.03,.033,tm2,0,0,0,0,0,Math.PI/2,18);at(e,i*11.5,1,164)}
+      const lt=G();rb(T,lt,.02,.02,.04,.006,tm2,0,0,0);sp(T,lt,.007,glowMat(T,"#ffffff",3),0,0,.022);lt.rotation.set(-Math.PI/2,0,0);at(lt,11,4,174)}
+    if(Hm>=4){/* 天線 */const an=G();cy3(T,an,.003,.003,.22,tm,0,.11,0,0,0,0,6);sp(T,an,.009,gl,0,.225,0);an.rotation.set(Math.PI/2,0,-.15);an.rotation.order="ZXY";an.rotation.set(0,0,0);
+      const anW=G();anW.add(an);anW.rotation.set(Math.PI/2,0,0);at(anW,7,-7,178)}
+    if(Hm===4){const eb=G();bx(T,eb,.1,.007,.006,gl,0,0,0);eb.rotation.set(0,0,0);at(eb,0,11.3,171.2)}
+    if(Hm===5){for(const i of[-1,1]){const e=G();bx(T,e,.05,.008,.006,gl,0,0,0);e.rotation.set(0,0,i*.3);at(e,i*2.6,11.4,171)}}
+    if(Hm===5){/* 頭冠＋發光紋 */const cr=G();rb(T,cr,.014,.16,.05,.006,mat(T,{color:"#1d2229",metalness:.9,roughness:.12}),0,0,0);bx(T,cr,.004,.15,.004,gl,0,0,.027);cr.rotation.set(Math.PI/2+.25,0,0);at(cr,0,-1,183)}
+   }}
   /* ---- 手臂：臂章、階級；兵種配件 ---- */
   if(cls){const bm=cls==="md"?mat(T,{color:"#eeeeee"}):mat(T,{color:cc,emissive:lin(T,cc),emissiveIntensity:.35});const a=grp();
     cy3(T,a,.066,.066,.045,bm,0,.16,0,0,0,0,18);if(cls==="md")bx(T,a,.03,.03,.006,mat(T,{color:"#d93a3a"}),0,.16,-.068);
@@ -1587,7 +1591,7 @@ function snapOne(T,sp){const key=JSON.stringify(sp);if(SNAP.cache[key])return SN
   if(sp.view==="gun"){D3.pivot.visible=false;D3.floor.forEach(f=>f.visible=false);extra=gun3D(T,sp.gun);const c=extra.userData.center||new T.Vector3(),L=extra.userData.len||.7;
     extra.position.set(-c.x,1-c.y,0);extra.rotation.set(0,-.12,0);D3.scene.add(extra);cam.position.set(0,1.02,(L+.1)/2/.538*1.25);cam.lookAt(0,.99,0)}
   else{const op=op3D(T,sp.look,sp.g,sp.ri);aura=op.aura;if(aura)D3.pivot.add(aura);D3.mixer.setTime(1);D3.pivot.updateMatrixWorld(true);poseArms(T,op);
-    D3.pivot.rotation.y=sp.view==="box"?Math.PI+.55:0;D3.pivot.updateMatrixWorld(true);const showF=sp.view==="full"||sp.view==="armor";D3.floor.forEach(f=>f.visible=showF);
+    D3.pivot.rotation.y=sp.view==="box"?Math.PI+.55:(SNAP.yaw||0);D3.pivot.updateMatrixWorld(true);const showF=sp.view==="full"||sp.view==="armor";D3.floor.forEach(f=>f.visible=showF);
     if(sp.view==="helm"){const hp=op.root.getObjectByName("mixamorigHead").getWorldPosition(new T.Vector3());cam.position.set(hp.x,hp.y+.1,hp.z+1.25);cam.lookAt(hp.x,hp.y+.08,hp.z)}
     else if(sp.view==="armor"){cam.position.set(0,1.0,4.6);cam.lookAt(0,.95,0)}
     else if(sp.view==="box"){cam.position.set(0,1.3,2.9);cam.lookAt(0,1.12,0)}
