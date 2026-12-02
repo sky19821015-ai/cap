@@ -344,6 +344,10 @@ textarea.code{width:100%;background:#0d1012;color:var(--fg);border:1px solid var
 .cchip{display:inline-flex;gap:4px;align-items:center;background:rgba(10,12,13,.75);border:1px solid var(--cc);color:var(--cc);padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 .cchip svg{width:16px;height:16px}
 @media (prefers-reduced-motion:reduce){.cban,.shake,.flash.on,.loot,.evac .heli,.evac .bar i,.chipbtn.gate,.hp.low .seg i{animation:none}.evac .bar i{width:100%}}
+.enlist .opfig.has3d{left:66%}
+.s3{display:block;width:100%;height:auto}
+.pv img.s3{width:62px}
+.gpic img.s3{width:100%}
 .has3d>svg{display:none!important}
 .op3d{display:block;cursor:grab;filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
 .op3d:active{cursor:grabbing}
@@ -708,11 +712,11 @@ const medalSVG=(got)=>`<svg viewBox="0 0 34 34" width="34" height="34" aria-hidd
 /* ================= 首次設定 ================= */
 function setup(){let look=S.look||0;nonav();
   const draw=()=>{app.innerHTML=`<div class="stack">
-    <div class="enlist"><div class="opfig">${opSVG(look,{armor:0,helm:1,box:-1,gun:0},0)}</div><h1>會考<span>特戰隊</span><small>SOCIAL STUDIES OPS · 110–115</small></h1></div>
+    <div class="enlist"><div class="opfig">${opSVG3(look,{armor:0,helm:1,box:-1,gun:0},0,"live")}</div><h1>會考<span>特戰隊</span><small>SOCIAL STUDIES OPS · 110–115</small></h1></div>
     ${radio("新兵報到！這裡的每一場任務都用真正的會考題當目標：<b>射中正確答案</b>才能擊落無人機、撿到物資，<b>活著撤離</b>才算數。先填你的代號。")}
     <div class="slab stack"><label class="eyebrow" for="cs">代號 CALLSIGN</label><input id="cs" maxlength="10" placeholder="例如：夜鷹" value="${esc(S.cs)}">
       <div class="eyebrow" style="margin-top:4px">迷彩 CAMO</div>
-      <div class="looks">${LOOKS.map((l,i)=>l.p?"":`<button class="look ${i===look?"on":""}" data-l="${i}" aria-pressed="${i===look}">${opSVG(i,{armor:0,helm:1,box:-1,gun:0})}<div class="muted" style="text-align:center">${l.n}</div></button>`).join("")}</div>
+      <div class="looks">${LOOKS.map((l,i)=>l.p?"":`<button class="look ${i===look?"on":""}" data-l="${i}" aria-pressed="${i===look}">${opSVG3(i,{armor:0,helm:1,box:-1,gun:0},null)}<div class="muted" style="text-align:center">${l.n}</div></button>`).join("")}</div>
       <button class="btn" id="go" style="font-size:18px;letter-spacing:.3em">報到</button></div>${cloudSetup()}<button class="btn ghost sm" id="codeRestore" style="align-self:center">有存檔代碼？點這裡還原</button></div>`;
     app.querySelectorAll(".look").forEach(b=>b.onclick=()=>{const v=$("#cs").value;look=+b.dataset.l;draw();$("#cs").value=v});
     bindCloudSetup();$("#codeRestore").onclick=restoreSheet;$("#go").onclick=()=>{S.cs=$("#cs").value.trim()||"新兵";S.look=look;if(!S.looks.includes(look))S.looks.push(look);save();hq()}};
@@ -784,12 +788,12 @@ function yearSheet(mode){mode=mode||"run";const sh=document.createElement("div")
 /* ================= 軍械庫 ================= */
 function shop(msg){navbar("shop");
   const tier=(k,arr,unit,eb,rmap)=>{const cur=S.gear[k],nx=arr[cur+1],r=rmap?rmap[cur]:cur,rn=nx?(rmap?rmap[cur+1]:cur+1):r;
-    const vb={helm:"70 -8 60 88",armor:"34 70 132 280",box:"92 78 76 116"}[k],ri=rankIdx(),fig=t=>opSVG(S.look,{...gearNow(),[k]:t},ri).replace(/viewBox="[^"]*"/,`viewBox="${vb}"`);
+    const vb={helm:"70 -8 60 88",armor:"34 70 132 280",box:"92 78 76 116"}[k],ri=rankIdx(),fig=t=>opSVG3(S.look,{...gearNow(),[k]:t},ri,k).replace(/viewBox="[^"]*"/,`viewBox="${vb}"`);
     return`<div class="itm" style="--rc:${RC(r)}"><div><span class="eyebrow">${eb}</span><br><b class="rname">${arr[cur].n}</b><span class="muted">${unit(arr[cur].v)}${nx?`<br>下一級：<span style="color:${RC(rn)}">${nx.n}</span>（${unit(nx.v)}）`:"・已滿級"}</span>
       ${nx?`<div class="pv"><div><small>目前</small>${fig(cur)}</div><b aria-hidden="true">→</b><div style="border-color:${RC(rn)}"><small style="color:${RC(rn)}">升級後</small>${fig(cur+1)}</div></div>`:""}</div>
       <div class="acts">${!nx?`<span class="tag ok">MAX</span>`:rkLocked(nx)?`<span class="tag">需 ${RK[needRk(nx.lv)].n}</span>`:`<button class="btn sm" data-g="${k}" ${S.cr<nx.p?"disabled":""}>升級 ◆${nx.p}</button>`}</div></div>`};
   const camo=LOOKS.map((l,i)=>{const own=S.looks.includes(i)||!l.p,on=S.look===i,lock=rkLocked(l);
-    return`<button class="look ${on?"on":""}" data-c="${i}" ${(!own&&(lock||S.cr<(l.p||0)))||on?"disabled":""} aria-pressed="${on}">${opSVG(i,{armor:0,helm:0,box:-1,gun:0})}
+    return`<button class="look ${on?"on":""}" data-c="${i}" ${(!own&&(lock||S.cr<(l.p||0)))||on?"disabled":""} aria-pressed="${on}">${opSVG3(i,{armor:0,helm:0,box:-1,gun:0},null)}
       <div style="text-align:center;font-size:13px">${l.n}</div><div class="muted" style="text-align:center;font-size:11.5px">${on?"使用中":own?"點一下換上":lock?"需 "+RK[needRk(l.lv)].n:"解鎖 ◆"+l.p}</div></button>`}).join("");
   const slot=(eb,n,r,sub)=>`<div class="slot" style="--rc:${RC(r)}"><span class="eyebrow">${eb}</span><b style="color:${RC(r)}">${n}</b><small>${sub}</small></div>`;
   app.innerHTML=`${pageHead("軍械庫","ARMORY · LOADOUT")}
@@ -801,7 +805,7 @@ function shop(msg){navbar("shop");
     <div class="itms">${tier("helm",HELM,v=>`最大 HP ${100+v}`,"HELMET 頭盔")}${tier("armor",ARMOR,v=>`被擊中傷害 ${BASE_DMG-v}`,"ARMOR 護甲")}${tier("box",BOX,v=>`陣亡時保住 ${Math.round(v*100)}% 背包物資`,"BACKPACK 保險箱",BOXR)}</div>
     <div class="sec"><b>武器庫</b><span class="eyebrow">WEAPONS · ${S.guns.length}/${GUN.length}</span></div>
     <div class="itms">${GUN.map((w,i)=>{const own=S.guns.includes(i),on=S.gear.gun===i,m=S.mods[i]||0,lk=gunLock(i);
-      return`<div class="itm ${on?"on":""}" style="--rc:${RC(GR[i])}"><div style="min-width:0"><div class="gpic"><svg viewBox="-8 -24 126 54" aria-hidden="true">${rifleG(i)}</svg></div><b class="rname">${w.n}</b> ${own?`<span class="tag">${MK[m]}</span>`:""}
+      return`<div class="itm ${on?"on":""}" style="--rc:${RC(GR[i])}"><div style="min-width:0"><div class="gpic"><svg data-s3='{"view":"gun","gun":${i}}' viewBox="-8 -24 126 54" aria-hidden="true">${rifleG(i)}</svg></div><b class="rname">${w.n}</b> ${own?`<span class="tag">${MK[m]}</span>`:""}
         <span class="muted">${w.t}・物資 +${Math.round((w.v+m*.06)*100)}%</span></div>
         <div class="acts">${!own?(lk?`<span class="tag">${lk}</span>`:`<button class="btn sm" data-buy="${i}" ${S.cr<w.p?"disabled":""}>購買 ◆${w.p}</button>`)
           :`${on?`<span class="tag ok">使用中</span>`:`<button class="btn ghost sm" data-eq="${i}">裝備</button>`}${m<4?`<button class="btn sm" data-mod="${i}" ${S.cr<modCost(i,m)?"disabled":""}>改裝 ◆${modCost(i,m)}</button>`:`<span class="tag ok">Mk.V</span>`}`}</div></div>`}).join("")}</div>
@@ -822,7 +826,7 @@ function classes(msg){navbar("cls");const ri=rankIdx();
     <p class="muted" style="margin:0 0 10px">選一個兵種出任務。用這個兵種答對題目會累積專精經驗，專精越高能力越強；專精 5 級時臂章鑲金邊。</p>
     ${radio(msg)}
     <div class="clsgrid" style="margin-top:10px">${CLS.map(c=>{const open=clsOpen(c),on=S.cls===c.k,l=clsLv(c.k),x=S.cx[c.k]||0,nx=CXP[l];const pr=c.u?c.u.f():null;
-      return`<div class="ccard ${open?"":"locked"}" style="--cc:${c.c}"><div class="opsm">${opSVG(S.look,{...S.gear,cls:c.k,clv:l},ri)}</div>
+      return`<div class="ccard ${open?"":"locked"}" style="--cc:${c.c}"><div class="opsm">${opSVG3(S.look,{...S.gear,cls:c.k,clv:l},ri)}</div>
         <div style="min-width:0"><b style="color:${open?c.c:"var(--dim)"}">${c.ic} ${c.n}</b> ${open?`<span class="tag">專精 ${l}${l>=5?" MAX":""}</span>`:""}
         <span class="muted" style="display:block;font-size:12.5px;line-height:1.5;margin-top:2px">${c.d(open?l:1)}</span>
         ${open?(l<5?`<div class="mini"><span class="bar"><i style="width:${(x-CXP[l-1])/(nx-CXP[l-1])*100}%;background:${c.c}"></i></span><span class="num">${x}/${nx}</span></div>`:"")
@@ -1415,7 +1419,7 @@ function op3D(T,look,gr,ri){
   /* 材質：依亮度把貼圖分成「裝甲板」與「布料」兩區，分別上色（等級差異主要靠這裡） */
   const P=[{pc:shade(c,.12),pm:.05,pr:.85},{pc:shade(c,-.05),pm:.12,pr:.7},{pc:shade(c,-.28),pm:.3,pr:.55},{pc:"#59626a",pm:.7,pr:.38},{pc:"#c6cfd5",pm:.92,pr:.2},{pc:"#1c2026",pm:.75,pr:.22}][A];
   const fab=A===5?"#0e1013":shade(c,-.5);
-  root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(!o.userData.base)o.userData.base=o.material;const b=o.userData.base,m=b.clone();
+  root.traverse(o=>{if(!o.isMesh)return;o.frustumCulled=false;if(!o.userData.base)o.userData.base=o.material;else if(o.material!==o.userData.base)o.material.dispose();const b=o.userData.base,m=b.clone();
     if(o.name.indexOf("visor")>=0){m.color=lin(T,Hm>=3?"#1a2026":"#2c3238");m.metalness=.95;m.roughness=.1;
       if(Hm>=4){m.emissive=lin(T,v);m.emissiveIntensity=Hm===5?.22:.3}}
     else{const U={uPC:{value:lin(T,P.pc)},uFC:{value:lin(T,fab)},uPM:{value:P.pm},uPR:{value:P.pr},uGl:{value:lin(T,v)},uGI:{value:A>=4?1:0}};m.userData.U=U;
@@ -1481,7 +1485,7 @@ function op3D(T,look,gr,ri){
   return{root,aura,glow:gl,gunWrap:gw}}
 
 /* ---------- 場景與互動 ---------- */
-function build3D(T,el,look,g,ri,mode){
+function init3D(T){
   if(!D3.r){const r=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:"low-power"});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
     r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1;D3.r=r;
     const sc=new T.Scene();sc.add(new T.HemisphereLight("#b4c4cc","#0c0e10",.45));
@@ -1496,9 +1500,9 @@ function build3D(T,el,look,g,ri,mode){
       pl("#ffffff",3,6,5,4,2);pl("#c8f23a",-7,2,-5,3,5);pl("#46d3e6",7,2,-5,3,5);
       sc.environment=pm.fromScene(es,.04).texture;pm.dispose()}catch(err){}
     const cv=document.createElement("canvas");cv.width=cv.height=128;const x=cv.getContext("2d"),gr=x.createRadialGradient(64,64,4,64,64,64);gr.addColorStop(0,"rgba(0,0,0,.8)");gr.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=gr;x.fillRect(0,0,128,128);
-    const sh=new T.Mesh(new T.PlaneGeometry(1.4,1.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sc.add(sh);
-    const ring=new T.Mesh(new T.RingGeometry(.7,.725,72),new T.MeshBasicMaterial({color:lin(T,"#c8f23a"),transparent:true,opacity:.55,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.004;sc.add(ring);D3.ring=ring;
-    const ring2=new T.Mesh(new T.RingGeometry(.82,.826,72),new T.MeshBasicMaterial({color:lin(T,"#46d3e6"),transparent:true,opacity:.3,side:T.DoubleSide}));ring2.rotation.x=-Math.PI/2;ring2.position.y=.004;sc.add(ring2);
+    const sh=new T.Mesh(new T.PlaneGeometry(1.4,1.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sc.add(sh);D3.floor=[sh];
+    const ring=new T.Mesh(new T.RingGeometry(.7,.725,72),new T.MeshBasicMaterial({color:lin(T,"#c8f23a"),transparent:true,opacity:.55,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.004;sc.add(ring);D3.ring=ring;D3.floor.push(ring);
+    const ring2=new T.Mesh(new T.RingGeometry(.82,.826,72),new T.MeshBasicMaterial({color:lin(T,"#46d3e6"),transparent:true,opacity:.3,side:T.DoubleSide}));ring2.rotation.x=-Math.PI/2;ring2.position.y=.004;sc.add(ring2);D3.floor.push(ring2);
     D3.scene=sc;D3.cam=new T.PerspectiveCamera(26,.56,.1,30);D3.clock=new T.Clock();
     D3.pivot=new T.Group();sc.add(D3.pivot);D3.pivot.add(D3.gltf.scene);
     D3.mixer=new T.AnimationMixer(D3.gltf.scene);const idle=D3.gltf.animations.find(a=>a.name==="Idle")||D3.gltf.animations[0];if(idle)D3.mixer.clipAction(idle).play();
@@ -1507,9 +1511,10 @@ function build3D(T,el,look,g,ri,mode){
     window.addEventListener("pointermove",e=>{if(!D3.drag)return;const ny=D3.drag.yaw+(e.clientX-D3.drag.x)*.012;D3.vy=ny-D3.yaw;D3.yaw=ny;D3.lastTouch=performance.now()});
     window.addEventListener("pointerup",()=>{if(D3.drag){D3.lastTouch=performance.now();D3.drag=null}});
     window.addEventListener("pointercancel",()=>{D3.drag=null});
-    cvs.addEventListener("dblclick",()=>{D3.yaw=0;D3.vy=0})}
+    cvs.addEventListener("dblclick",()=>{D3.yaw=0;D3.vy=0})}}
+function build3D(T,el,look,g,ri,mode){init3D(T);
   if(D3.op&&D3.op.aura)D3.pivot.remove(D3.op.aura);
-  D3.op=op3D(T,look,g,ri);if(D3.op.aura)D3.pivot.add(D3.op.aura);D3.mode=mode;D3.yaw=0;D3.vy=0;
+  D3.live={look,g,ri};D3.op=op3D(T,look,g,ri);if(D3.op.aura)D3.pivot.add(D3.op.aura);D3.mode=mode;D3.yaw=0;D3.vy=0;
   const host=el;host.classList.remove("ld3");host.classList.add("has3d");const cvs=D3.r.domElement;
   let hint=host.querySelector(".d3hint");if(!hint&&mode==="lobby"){hint=document.createElement("div");hint.className="d3hint";hint.textContent="↔ 拖曳旋轉";host.appendChild(hint)}
   host.appendChild(cvs);D3.el=host;
@@ -1532,6 +1537,38 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-d3set]");i
   document.querySelectorAll("[data-d3set]").forEach(x=>x.classList.toggle("on",(x.dataset.d3set==="1")===(S.d3!==false)));
   if(!S.d3&&D3.r){const c=D3.r.domElement;if(c.parentNode){c.parentNode.classList.remove("has3d");c.remove()}D3.el=null}
   if(S.d3)D3.failed=false;toast(S.d3===false?"3D 人物：關（改用 2D 圖）":"3D 人物：開")});
+
+/* ---------- 3D 縮圖（幹員卡、升級預覽、迷彩、武器）：同一個模型輪流換裝拍照 ---------- */
+const SNAP={cache:{},q:[],busy:false};
+const opSVG3=(look,g,ri,view)=>opSVG(look,g,ri).replace("<svg",`<svg data-s3='${JSON.stringify({look,g,ri,view:view||"full"})}'`);
+const VIEW={full:[180,324],helm:[124,182],armor:[132,280],box:[152,232],gun:[280,120]};
+function snapOne(T,sp){const key=JSON.stringify(sp);if(SNAP.cache[key])return SNAP.cache[key];
+  if(!D3.sr){D3.sr=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:"low-power"});D3.sr.setPixelRatio(2);D3.sr.outputEncoding=T.sRGBEncoding;D3.sr.toneMapping=T.ACESFilmicToneMapping;D3.sr.toneMappingExposure=1;D3.scam=new T.PerspectiveCamera(26,1,.05,30)}
+  const [w,h]=VIEW[sp.view]||VIEW.full,cam=D3.scam,R=D3.sr;R.setSize(w,h,false);cam.aspect=w/h;
+  const py=D3.pivot.rotation.y;let extra=null,aura=null;
+  if(sp.view==="gun"){D3.pivot.visible=false;D3.floor.forEach(f=>f.visible=false);const L={ar:.62,smg:.46,dmr:.82,crb:.6,rail:.72,snp:.92,sg:.62,lmg:.74,gl:.56,laser:.7,gold:.66}[GUN[sp.gun].k]||.62;
+    extra=gun3D(T,sp.gun);extra.position.set(-(L-.05)/2,1,0);extra.rotation.set(0,-.12,0);D3.scene.add(extra);cam.position.set(0,1.02,(L+.38)/2/.538*1.08);cam.lookAt(0,.99,0)}
+  else{const op=op3D(T,sp.look,sp.g,sp.ri);aura=op.aura;if(aura)D3.pivot.add(aura);D3.mixer.setTime(1);
+    D3.pivot.rotation.y=sp.view==="box"?Math.PI+.55:0;D3.pivot.updateMatrixWorld(true);const showF=sp.view==="full"||sp.view==="armor";D3.floor.forEach(f=>f.visible=showF);
+    if(sp.view==="helm"){const hp=op.root.getObjectByName("mixamorigHead").getWorldPosition(new T.Vector3());cam.position.set(hp.x,hp.y+.1,hp.z+1.25);cam.lookAt(hp.x,hp.y+.08,hp.z)}
+    else if(sp.view==="armor"){cam.position.set(0,1.0,4.6);cam.lookAt(0,.95,0)}
+    else if(sp.view==="box"){cam.position.set(0,1.3,2.9);cam.lookAt(0,1.12,0)}
+    else{cam.position.set(0,1.05,5.15);cam.lookAt(0,.95,0)}}
+  cam.updateProjectionMatrix();R.render(D3.scene,cam);const url=R.domElement.toDataURL("image/png");
+  if(extra){D3.scene.remove(extra)}if(aura)D3.pivot.remove(aura);D3.pivot.visible=true;D3.floor.forEach(f=>f.visible=true);D3.pivot.rotation.y=py;
+  return SNAP.cache[key]=url}
+function snapScan(){if(!d3On())return;const els=[...document.querySelectorAll("svg[data-s3]:not([data-s3q])")];if(!els.length)return;
+  els.forEach(e=>{e.setAttribute("data-s3q","1");const sp=JSON.parse(e.getAttribute("data-s3"));
+    if(sp.view==="live"){const host=e.parentNode;loadThree().then(T=>{if(host.isConnected)build3D(T,host,sp.look,sp.g,sp.ri,"setup")}).catch(()=>{});return}
+    SNAP.q.push([e,sp])});
+  if(!SNAP.busy)snapRun()}
+function snapRun(){if(!SNAP.q.length){SNAP.busy=false;return}SNAP.busy=true;
+  loadThree().then(T=>{init3D(T);const t0=performance.now();if(D3.op&&D3.op.aura)D3.pivot.remove(D3.op.aura);
+    while(SNAP.q.length&&performance.now()-t0<60){const [e,sp]=SNAP.q.shift();if(!e.isConnected)continue;
+      try{const url=snapOne(T,sp),im=new Image();im.className="s3 s3-"+sp.view;im.alt="";im.src=url;e.replaceWith(im)}catch(err){console.warn("snap",err)}}
+    if(D3.live&&D3.op){D3.op=op3D(T,D3.live.look,D3.live.g,D3.live.ri);if(D3.op.aura)D3.pivot.add(D3.op.aura)}
+    requestAnimationFrame(snapRun)}).catch(()=>{SNAP.busy=false;SNAP.q=[]})}
+new MutationObserver(()=>{clearTimeout(SNAP.t);SNAP.t=setTimeout(snapScan,30)}).observe(document.getElementById("app")||document.body,{childList:true,subtree:true});
 
 hq();
 
