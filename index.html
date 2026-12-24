@@ -399,6 +399,9 @@ textarea.code{width:100%;background:#0d1012;color:var(--fg);border:1px solid var
 img.art{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.6))}
 .stage .opfig.isart{top:56px;width:auto;height:360px}.stage .opfig.isart img.art{height:100%;width:auto;margin:0 auto;filter:drop-shadow(-1px 0 0 rgba(200,242,58,.35)) drop-shadow(0 18px 24px rgba(0,0,0,.7))}
 .enlist .opfig.isart{width:auto;height:100%;top:6px}.enlist .opfig.isart img.art{height:100%;width:auto}
+.rig{position:relative;height:100%;margin:0 auto}.rig img{position:absolute;pointer-events:none;max-width:none}.rig .rbody,.rig .rhand{left:0;top:0;width:100%;height:100%}
+.rig .rbody{filter:drop-shadow(-1px 0 0 rgba(200,242,58,.35)) drop-shadow(0 18px 24px rgba(0,0,0,.7))}.rig .rgun,.rig .rhelm,.rig .rbox{filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.opsm.isart .rig{height:168px}
 .opsm.isart{display:flex;align-items:flex-end;justify-content:center;padding:6px 4px 0;min-height:170px}.opsm.isart img.art{width:auto;height:168px}
 .pv img.pvart{width:auto;height:96px;margin:2px auto 0}
 .gpic img.gimg{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
@@ -431,6 +434,24 @@ const RANKS=RK.map(r=>r.n);
 const GIMG=[0,1,2,3,4,5,6,7,8,9,10];
 const artOn=()=>S.art!=="3d";
 const artFig=(t,c="")=>`<img class="art ${c}" src="img/op${Math.max(0,Math.min(5,t|0))}.webp" alt="" draggable="false">`;
+const RIGB=[{w:356,h:900,hx:0.5,hw:0.22,brow:0.06,chin:0.15,R:[0.24,0.455],L:[0.65,0.27]},{w:357,h:900,hx:0.505,hw:0.23,brow:0.06,chin:0.14,R:[0.34,0.33],L:[0.74,0.415]},{w:381,h:900,hx:0.5,hw:0.22,brow:0.065,chin:0.14,R:[0.38,0.335],L:[0.91,0.205]},{w:379,h:900,hx:0.51,hw:0.22,brow:0.06,chin:0.13,R:[0.29,0.395],L:[0.66,0.29]},{w:380,h:900,hx:0.525,hw:0.2,brow:0.065,chin:0.135,R:[0.33,0.335],L:[0.6,0.255]},{w:350,h:900,hx:0.51,hw:0.215,brow:0.065,chin:0.135,R:[0.31,0.4],L:[0.73,0.43]}];
+const RIGG=[[.33,.62,.70,.45,640,231],[.36,.62,.72,.38,640,262],[.32,.72,.72,.42,640,180],[.30,.63,.62,.45,640,231],[.27,.58,.62,.40,640,224],[.25,.68,.62,.45,640,176],[.34,.33,.67,.45,640,132],[.28,.60,.62,.43,640,256],[.35,.62,.82,.55,640,281],[.27,.70,.60,.50,640,242],[.30,.62,.62,.42,640,203]];
+const RIGH=[[1.7,.1,360,251],[1.7,.05,360,217],[1.7,.35,360,258],[1.65,1.05,360,290],[1.5,1.15,341,360]];
+const RIGX=[[233,184],[346,207],[360,250],[360,275]];
+function rigHTML(t,helm,gun,box){
+  t=Math.max(0,Math.min(5,t|0));const b=RIGB[t],W=b.w,H=b.h,P=(v,d)=>(v/d*100).toFixed(2)+"%";
+  let s=`<div class="rig" style="aspect-ratio:${W}/${H}">`;
+  if(box!=null&&RIGX[box]){const[bw,bh]=RIGX[box],hh=.16*H*(box>=2?1.15:1),ww=hh*bw/bh;s+=`<img class="rbox" src="img/box${box}.webp" style="left:${P(.70*W,W)};top:${P(.995*H-hh,H)};width:${P(ww,W)}" alt="">`;}
+  s+=`<img class="rbody" src="img/bd${t}.webp" alt="" draggable="false">`;
+  const g=RIGG[gun];
+  if(g){const[gx,gy,fx,fy,gw,gh]=g,Rx=b.R[0]*W,Ry=b.R[1]*H,Lx=b.L[0]*W,Ly=b.L[1]*H,d=Math.hypot(Lx-Rx,Ly-Ry),gd=Math.hypot((fx-gx)*gw,(fy-gy)*gh),a=Math.atan2(Ly-Ry,Lx-Rx)-Math.atan2((fy-gy)*gh,(fx-gx)*gw),sc=Math.min(Math.max(d/gd,.95*W/gw),1.15*W/gw);
+    s+=`<img class="rgun" src="img/gun${gun}.webp" style="left:${P(Rx,W)};top:${P(Ry,H)};width:${P(gw*sc,W)};transform-origin:${gx*100}% ${gy*100}%;transform:translate(${-gx*100}%,${-gy*100}%) rotate(${a.toFixed(3)}rad)" alt="">`;
+    s+=`<img class="rhand" src="img/bh${t}.webp" alt="">`;}
+  if(helm>0&&RIGH[helm-1]){const[f,tt,iw,ih]=RIGH[helm-1],hw=b.hw*W*f,by=(b.brow+tt*(b.chin-b.brow))*H;
+    s+=`<img class="rhelm" src="img/hf${helm-1}.webp" style="left:${P(b.hx*W-hw/2,W)};top:${P(by-hw*ih/iw,H)};width:${P(hw,W)}" alt="">`;}
+  return s+`</div>`;
+}
+const rigNow=()=>rigHTML(S.gear.armor,S.gear.helm,S.gear.gun,S.gear.box);
 const ARMOR=[{n:"作戰服",v:0,p:0},{n:"軟式防彈衣",v:6,p:300},{n:"陶瓷插板背心",v:12,p:800},{n:"重型防護甲",v:18,p:1800},{n:"外骨骼護甲",v:22,p:3500,lv:9},{n:"奈米戰甲",v:26,p:6000,lv:12}];
 const HELM=[{n:"無頭盔",v:0,p:0},{n:"戰術頭盔",v:20,p:250},{n:"夜視頭盔",v:40,p:700},{n:"特戰頭盔",v:60,p:1500},{n:"戰情頭盔",v:80,p:3200,lv:9},{n:"全罩戰術面具",v:100,p:5500,lv:12}];
 const BOX=[{n:"小型保險箱",v:.3,p:0},{n:"中型保險箱",v:.5,p:400},{n:"大型保險箱",v:.7,p:1200},{n:"鈦合金保險箱",v:.85,p:2500,lv:6}];
@@ -794,7 +815,7 @@ function hq(msg){if(!S.cs)return setup();const ga0=checkAch();if(ga0.length&&!ms
   const goLabel=ZSEL==="bounty"?`懸賞追緝 · ${Math.min(6,bn)} 個目標`:`${SUBJ[ZSEL].zone} · 5 波`;
   app.innerHTML=`<div class="lobby"><div class="stage"><div class="beam"></div><div class="stencil">${["ALPHA","BRAVO","DELTA","SIERRA","VICTOR"][S.cs.length%5]}-0${(S.lv%9)+1}</div><div class="floor"></div><div class="ring"></div>
     <div class="ltop"><div class="who"><div class="patch">${badgeSVG(ri,28)}</div><div style="min-width:0"><b>${esc(S.cs)}</b><span class="rk">${rankName()} · LV ${S.lv}</span><div class="xp"><i style="width:${S.exp/expNeed()*100}%"></i></div></div></div><div class="tr">${cloudChip()}${curChip()}</div></div>
-    <div class="opfig${artOn()?" isart":""}">${artOn()?artFig(S.gear.armor):opSVG(S.look,gearNow(),ri)}</div>
+    <div class="opfig${artOn()?" isart":""}">${artOn()?rigNow():opSVG(S.look,gearNow(),ri)}</div>
     <div class="side l">
       <div class="stat"><span class="eyebrow">HELMET · HP</span><b>${maxHP()}</b><small>${HELM[S.gear.helm].n}</small>${S.gear.helm?`<img class="sti" src="img/helm${S.gear.helm-1}.webp" alt="">`:""}</div>
       <div class="stat" style="border-color:${RC(S.gear.armor)}"><span class="eyebrow">ARMOR</span><b><span class="rar" style="background:${RC(S.gear.armor)}"></span>${ROM[S.gear.armor]}</b><small>${ARMOR[S.gear.armor].n}</small></div>
@@ -849,7 +870,7 @@ function shop(msg){navbar("shop");
       <div style="text-align:center;font-size:13px">${l.n}</div><div class="muted" style="text-align:center;font-size:11.5px">${on?"使用中":own?"點一下換上":lock?"需 "+RK[needRk(l.lv)].n:"解鎖 ◆"+l.p}</div></button>`}).join("");
   const slot=(eb,n,r,sub)=>`<div class="slot" style="--rc:${RC(r)}"><span class="eyebrow">${eb}</span><b style="color:${RC(r)}">${n}</b><small>${sub}</small></div>`;
   app.innerHTML=`${pageHead("軍械庫","ARMORY · LOADOUT")}
-    <div class="loadout"><div class="opsm${artOn()?" isart":""}">${artOn()?artFig(S.gear.armor):opSVG(S.look,gearNow(),rankIdx())}</div>
+    <div class="loadout"><div class="opsm${artOn()?" isart":""}">${artOn()?rigNow():opSVG(S.look,gearNow(),rankIdx())}</div>
       <div class="slots">${slot("HELMET",HELM[S.gear.helm].n,S.gear.helm,`HP ${maxHP()}`)}${slot("ARMOR",ARMOR[S.gear.armor].n,S.gear.armor,`受傷 ${BASE_DMG-ARMOR[S.gear.armor].v}`)}
         ${slot("BACKPACK",BOX[S.gear.box].n,BOXR[S.gear.box],`保住 ${Math.round(BOX[S.gear.box].v*100)}%`)}${slot("PRIMARY",GUN[S.gear.gun].n,GR[S.gear.gun],`${MK[S.mods[S.gear.gun]||0]}・物資 +${Math.round((GUN[S.gear.gun].v+(S.mods[S.gear.gun]||0)*.06)*100)}%`)}</div></div>
     ${msg?`<div style="margin-top:12px">${radio(msg,"ARMORY//")}</div>`:""}
