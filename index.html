@@ -426,9 +426,9 @@ const QMAP={},GMAP={};
 GROUPS.forEach(g=>{GMAP[g.id]=Object.assign(g,{qs:[]})});
 BANK.forEach(q=>{QMAP[q.id]=q;if(q.g)GMAP[q.g].qs.push(q.id)});
 const YEARS=[...new Set(BANK.map(q=>q.y))].sort();
-const RK=[{n:"列兵",lv:1},{n:"二等兵",lv:2},{n:"一等兵",lv:3},{n:"上等兵",lv:4},{n:"下士",lv:5,gate:{t:"士官考核",q:8,need:6}},{n:"中士",lv:6},{n:"上士",lv:7},{n:"士官長",lv:8},
-  {n:"少尉",lv:9,gate:{t:"軍官考核",q:10,need:8}},{n:"中尉",lv:10},{n:"上尉",lv:11},{n:"少校",lv:12,gate:{t:"校官考核",q:12,need:10}},{n:"中校",lv:13},{n:"上校",lv:14},
-  {n:"少將",lv:15,gate:{t:"將官考核",q:15,need:12}},{n:"中將",lv:17},{n:"上將",lv:19},{n:"一級上將",lv:22,gate:{t:"統帥考核",q:20,need:17}},{n:"特戰傳奇",lv:25}];
+const RK=[{n:"列兵",lv:1},{n:"二等兵",lv:2},{n:"一等兵",lv:3},{n:"上等兵",lv:4},{n:"下士",lv:5,gate:{t:"士官考核",q:10,need:7}},{n:"中士",lv:6},{n:"上士",lv:7},{n:"士官長",lv:8},
+  {n:"少尉",lv:9,gate:{t:"軍官考核",q:10,need:8}},{n:"中尉",lv:10},{n:"上尉",lv:11},{n:"少校",lv:12,gate:{t:"校官考核",q:10,need:8}},{n:"中校",lv:13},{n:"上校",lv:14},
+  {n:"少將",lv:15,gate:{t:"將官考核",q:10,need:9}},{n:"中將",lv:17},{n:"上將",lv:19},{n:"一級上將",lv:22,gate:{t:"統帥考核",q:10,need:9}},{n:"特戰傳奇",lv:25}];
 const RANKS=RK.map(r=>r.n);
 /* 2D 插畫（Gemini 產）：人物依護甲等級、武器依槍種 */
 const GIMG=[0,1,2,3,4,5,6,7,8,9,10];
@@ -812,7 +812,7 @@ function hq(msg){if(!S.cs)return setup();const ga0=checkAch();if(ga0.length&&!ms
       <span class="mast"><span class="bar"><i style="width:${s.mast*100}%"></i></span>${Math.round(s.mast*100)}%</span></button>`}).join("")
     +`<button class="zc ${ZSEL==="bounty"?"on":""}" data-z="bounty" style="--z:var(--red)" ${bn?"":"disabled"} aria-pressed="${ZSEL==="bounty"}"><svg class="topo" viewBox="0 0 156 124" aria-hidden="true"><g fill="none" stroke="#ff4a3d" stroke-opacity=".3"><circle cx="112" cy="66" r="30"/><circle cx="112" cy="66" r="14"/><path d="M112 26 V50 M112 82 V106 M72 66 H96 M128 66 H152"/></g></svg>
       <div class="eyebrow">HIGH VALUE · 錯題</div><h3>懸賞追緝</h3><div class="sub">連續擊中兩次才清除</div><span class="mast" style="color:var(--red)">${bn} 個目標</span></button>`;
-  const goLabel=ZSEL==="bounty"?`懸賞追緝 · ${Math.min(6,bn)} 個目標`:`${SUBJ[ZSEL].zone} · 5 波`;
+  const goLabel=ZSEL==="bounty"?`懸賞追緝 · ${Math.min(QN,bn)} 個目標`:`${SUBJ[ZSEL].zone} · 10 題`;
   app.innerHTML=`<div class="lobby"><div class="stage"><div class="beam"></div><div class="stencil">${["ALPHA","BRAVO","DELTA","SIERRA","VICTOR"][S.cs.length%5]}-0${(S.lv%9)+1}</div><div class="floor"></div><div class="ring"></div>
     <div class="ltop"><div class="who"><div class="patch">${badgeSVG(ri,28)}</div><div style="min-width:0"><b>${esc(S.cs)}</b><span class="rk">${rankName()} · LV ${S.lv}</span><div class="xp"><i style="width:${S.exp/expNeed()*100}%"></i></div></div></div><div class="tr">${cloudChip()}${curChip()}</div></div>
     <div class="opfig${artOn()?" isart":""}">${artOn()?rigNow():opSVG(S.look,gearNow(),ri)}</div>
@@ -837,7 +837,7 @@ function hq(msg){if(!S.cs)return setup();const ga0=checkAch();if(ga0.length&&!ms
   <div class="slab tasks">${TASKS.map((t,i)=>{const v=Math.min(t.n,D[t.k]),got=D.got.includes(i);
     return`<div class="task"><span>${t.t}<span class="muted">・物資 ${t.r}</span></span><span class="bar"><i style="width:${v/t.n*100}%"></i></span>${got?`<span class="tag ok">已領取</span>`:`<button class="btn sm" data-t="${i}" ${v>=t.n?"":"disabled"}>${v}/${t.n}</button>`}</div>`}).join("")}</div>`;
   app.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{ZSEL=b.dataset.z;app.querySelectorAll("[data-z]").forEach(x=>{x.classList.toggle("on",x===b);x.setAttribute("aria-pressed",x===b)});
-    $("#goBtn").innerHTML=`出擊<small>${ZSEL==="bounty"?`懸賞追緝 · ${Math.min(6,bn)} 個目標`:`${SUBJ[ZSEL].zone} · 5 波`}</small>`});
+    $("#goBtn").innerHTML=`出擊<small>${ZSEL==="bounty"?`懸賞追緝 · ${Math.min(QN,bn)} 個目標`:`${SUBJ[ZSEL].zone} · 10 題`}</small>`});
   $("#goBtn").onclick=()=>ZSEL==="bounty"?mission({kind:"bounty"}):mission({kind:"zone",s:ZSEL});
   $("#yearBtn").onclick=()=>yearSheet();$("#wbBtn").onclick=()=>wrongBook();$("#mkBtn").onclick=()=>S.mk?mock():yearSheet("mock");
   $("#clsBtn").onclick=()=>classes();
@@ -848,7 +848,7 @@ function yearSheet(mode){mode=mode||"run";const sh=document.createElement("div")
   const best=y=>{const ms=(S.mock||[]).filter(m=>m.y===y);if(!ms.length)return null;return ms.reduce((a,m)=>m.c>a.c?m:a)};
   const draw=()=>{sh.innerHTML=`<div class="in stack"><div class="row" style="justify-content:space-between"><div><div class="eyebrow">${mode==="mock"?"MOCK EXAM":"FULL EXAM"}</div><b style="font-size:20px;font-weight:900">${mode==="mock"?"模擬考":"年度實戰演習"}</b></div><button class="btn ghost sm" id="shx">關閉</button></div>
     <div class="filt"><button class="${mode==="run"?"on":""}" data-m="run">實戰演習</button><button class="${mode==="mock"?"on":""}" data-m="mock">模擬考</button></div>
-    <p class="muted" style="margin:0">${mode==="mock"?"像真的會考一樣：依原卷順序、限時 70 分鐘、不能用道具，可以改答案、標記，交卷後才公布對錯，並依那一年心測中心的門檻換算 A++～C。":"整份會考依序射擊作答，可隨時撤離。111 年起是 108 新課綱；標「舊課綱」的年份有少數內容課本可能沒教。"}</p>
+    <p class="muted" style="margin:0">${mode==="mock"?"像真的會考一樣：依原卷順序、限時 70 分鐘、不能用道具，可以改答案、標記，交卷後才公布對錯，並依那一年心測中心的門檻換算 A++～C。":"從那一年的會考隨機抽 10 題射擊作答，可隨時撤離。111 年起是 108 新課綱；標「舊課綱」的年份有少數內容課本可能沒教。"}</p>
     ${mode==="mock"&&S.mk?`<div class="radio"><span class="ic">HQ//</span><div>${S.mk.y} 年模擬考還沒交卷（剩 ${fmtT(S.mk.left)}）。<button class="btn sm" id="mkRes" style="margin-top:6px">繼續作答</button><br><span class="muted" style="font-size:12px">選別的年份會放棄這份。</span></div></div>`:""}
     <div class="years">${YEARS.map(y=>{const ids=BANK.filter(q=>q.y===y),done=ids.filter(q=>S.m[q.id]).length,b=best(y);
       return`<button class="yb" data-y="${y}"><b>${y}</b>年${y<NEW_FROM?`<span class="oldtag">舊課綱</span>`:""}${mode==="mock"?`<div class="muted" style="margin-top:6px;font-size:12px">${b?`最佳 <b style="display:inline;font-size:15px;color:var(--sig)">${b.l}</b> ${b.c}/${b.n}`:`${ids.length} 題・未考`}</div>`:`<div class="bar" style="margin:6px 4px 3px"><i style="width:${done/ids.length*100}%"></i></div><span class="muted num">${done}/${ids.length}</span>`}</button>`}).join("")}</div></div>`;
@@ -953,14 +953,16 @@ function groupSubj(g){const c={};GMAP[g].qs.forEach(id=>c[QMAP[id].s]=(c[QMAP[id
 
 /* ================= 戰鬥 ================= */
 let raf=0,tmr=0;
+const QN=10;function cap10(units){const out=[];let n=0;for(const u of units){if(n>=QN)break;const ids=u.ids.slice(0,QN-n);if(!ids.length)continue;out.push({...u,ids});n+=ids.length}return out}
 function mission(o){cancelAnimationFrame(raf);clearInterval(tmr);nonav();
   let units,title,scene;
-  if(o.kind==="zone"){units=sample(unitsFor(q=>q.g?groupSubj(q.g)===o.s:q.s===o.s),5);title=SUBJ[o.s].zone;scene=SUBJ[o.s].scene}
-  else if(o.kind==="year"){units=unitsFor(q=>q.y===o.y);title=o.y+" 年實戰演習";scene="civ"}
-  else if(o.kind==="exam"){const G=RK[o.gate].gate;units=sample(unitsFor(q=>!q.g&&q.y>=NEW_FROM),G.q);title=G.t;scene="exam"}
-  else if(o.kind==="unit"){units=sample(unitsFor(q=>q.u===o.u&&!q.g).concat(unitsFor(q=>q.g&&q.u===o.u).map(u=>({ids:u.ids.filter(id=>QMAP[id].u===o.u)}))).filter(u=>u.ids.length),5);title="單元特訓";scene=SUBJ[USUB[o.u[0]]].scene}
+  if(o.kind==="zone"){units=sample(unitsFor(q=>q.g?groupSubj(q.g)===o.s:q.s===o.s),QN);title=SUBJ[o.s].zone;scene=SUBJ[o.s].scene}
+  else if(o.kind==="year"){units=shuffle(unitsFor(q=>q.y===o.y));title=o.y+" 年實戰演習";scene="civ"}
+  else if(o.kind==="exam"){const G=RK[o.gate].gate;units=sample(unitsFor(q=>!q.g&&q.y>=NEW_FROM),QN);title=G.t;scene="exam"}
+  else if(o.kind==="unit"){units=sample(unitsFor(q=>q.u===o.u&&!q.g).concat(unitsFor(q=>q.g&&q.u===o.u).map(u=>({ids:u.ids.filter(id=>QMAP[id].u===o.u)}))).filter(u=>u.ids.length),QN);title="單元特訓";scene=SUBJ[USUB[o.u[0]]].scene}
   else if(o.kind==="drill"){units=o.ids.map(id=>({ids:[id]}));title="錯題練習";scene="bounty"}
-  else{units=shuffle(Object.keys(S.bounty)).slice(0,6).map(id=>({ids:[id]}));title="懸賞追緝";scene="bounty"}
+  else{units=shuffle(Object.keys(S.bounty)).slice(0,QN).map(id=>({ids:[id]}));title="懸賞追緝";scene="bounty"}
+  units=cap10(units);
   const EX=o.kind==="exam"?RK[o.gate].gate:null;
   const queue=[];units.forEach((u,ui)=>u.ids.forEach((id,k)=>queue.push({id,wave:ui,g:u.g,first:k===0})));
   if(!queue.length)return hq("目前沒有可出擊的目標。");
@@ -1204,7 +1206,7 @@ function wrongBook(){navbar("");
     ${list.length?`<button class="btn" id="wbAll" style="width:100%;margin:10px 0 2px">練習前 ${Math.min(8,list.length)} 題</button>`:""}
     <div class="stack" style="gap:8px;margin-top:10px">${list.length?list.map(([id,r])=>wbCard(id,r.lw,r)).join(""):`<p class="muted">${all.length?"這個分類沒有錯題。":"還沒有答錯紀錄，繼續保持！"}</p>`}</div>`;
   app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{WBF=b.dataset.f;wrongBook()});
-  if($("#wbAll"))$("#wbAll").onclick=()=>mission({kind:"drill",ids:list.slice(0,8).map(x=>x[0])});
+  if($("#wbAll"))$("#wbAll").onclick=()=>mission({kind:"drill",ids:list.slice(0,QN).map(x=>x[0])});
   bindWb(app)}
 
 /* ================= 會考等級 ================= */
