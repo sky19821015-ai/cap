@@ -356,6 +356,37 @@ textarea.code{width:100%;background:#0d1012;color:var(--fg);border:1px solid var
 .stage:has(.has3d) .ring{display:none}
 .d3hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:rgba(200,242,58,.75);pointer-events:none;animation:d3h 5s forwards;white-space:nowrap}
 @keyframes d3h{0%,70%{opacity:1}100%{opacity:0}}
+
+/* ===== 2026-12 畫面質感升級：戰鬥畫面 ===== */
+#arena{position:relative;isolation:isolate}
+#arena::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 90% 45% at 50% 0%,color-mix(in srgb,var(--zc,#c8f23a) 14%,transparent),transparent 70%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 32px),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 32px),var(--ink)}
+.radar{position:relative;height:64px;margin-inline:-4px;border:1px solid color-mix(in srgb,var(--zc,#c8f23a) 40%,var(--edge));overflow:hidden;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));box-shadow:0 0 24px color-mix(in srgb,var(--zc,#c8f23a) 12%,transparent) inset}
+.radar canvas{display:block;width:100%;height:100%}
+.radar .rt{position:absolute;bottom:5px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--zc,#c8f23a);text-shadow:0 0 6px rgba(0,0,0,.9);background:rgba(0,0,0,.45);padding:0 6px}
+.radar .rt.l{left:8px}.radar .rt.r{right:8px}
+.intel{position:relative;border-left:3px solid var(--zc,var(--sigD));background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 40%),var(--slab)}
+.intel::after{content:"";position:absolute;top:-1px;right:-1px;width:16px;height:16px;border-top:2px solid var(--zc,var(--sig));border-right:2px solid var(--zc,var(--sig));pointer-events:none}
+.intel .src b{color:var(--zc,var(--cyan))}
+.opts{gap:8px}
+.opt{position:relative;min-height:50px;padding:10px 12px 10px 10px;transition:transform .08s,border-color .15s,background .15s;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.opt:active:not(:disabled){transform:scale(.985)}
+.opt b{width:32px;height:30px;font-size:17px;clip-path:polygon(0 0,100% 0,100% 70%,75% 100%,0 100%)}
+.opt.lock{box-shadow:0 0 0 1px var(--sig) inset,0 0 18px rgba(200,242,58,.18)}
+.opt.lock::after{content:"LOCK";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;color:var(--sig)}
+.opt.lock span{padding-right:40px}
+.opt.right::after,.opt.wrong::after{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-weight:900;font-size:18px}
+.opt.right::after{content:"✓";color:var(--good)}.opt.wrong::after{content:"✗";color:var(--red)}
+.opt.right span,.opt.wrong span{padding-right:26px}
+.opt.dim{opacity:.45}
+.fire{letter-spacing:.3em;box-shadow:0 0 24px rgba(200,242,58,.25)}
+/* 軍械庫武器圖：稀有度光暈底座 */
+.itms .gpic{position:relative;padding:6px 4px 2px}
+.itms .gpic::before{content:"";position:absolute;inset:8% 4% 0;z-index:0;background:radial-gradient(ellipse 60% 55% at 50% 60%,color-mix(in srgb,var(--rc) 28%,transparent),transparent 72%);pointer-events:none}
+.itms .gpic::after{content:"";position:absolute;left:10%;right:10%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--rc),transparent);opacity:.6}
+.itms .gpic>*{position:relative;z-index:1}
 </style>
 
 <div class="wrap" id="wrap">
@@ -895,10 +926,11 @@ function mission(o){cancelAnimationFrame(raf);clearInterval(tmr);nonav();
   const R={hp:maxHP(),bag:0,kills:0,streak:0,exp:0,qi:0,waves:units.length,ok:0,done:0,best:0,scan:S.cls==="rc"&&!EX?(cl()>=5?3:cl()>=3?2:1):0};
   const WP=GUN[S.gear.gun],WK=WP.k,MKL=S.mods[S.gear.gun]||0,CK=S.cls,CL=cl();
   S.st.runs++;save();
-  app.innerHTML=`<div id="arena">
+  app.innerHTML=`<div id="arena" data-scene="${scene}" style="--zc:${PAL[scene].hud}">
     <div class="hudbar"><div class="hp" id="hpw"><span class="lbl">HP</span><span class="seg" id="seg"></span><span class="v" id="hpn"></span></div>
       <div class="timer" id="tmw"><b id="tm">--</b><small>INTEL TIME</small></div>
       <div class="meta"><b id="wv"></b><span>${esc(title)}</span><span class="bagv">◆ <span id="bag">0</span></span><span id="stk"></span>${hudBtns()}</div></div>
+    <div class="radar" aria-hidden="true"><canvas id="rcv"></canvas><span class="rt l" id="rtl"></span><span class="rt r" id="rtr"></span></div>
     <div class="intel" id="intel"></div>
     <div class="opts" id="opts"></div>
     <div class="firebar" id="firebar" hidden><button class="btn fire" id="fireBtn" disabled>選擇目標</button></div>
@@ -908,6 +940,29 @@ function mission(o){cancelAnimationFrame(raf);clearInterval(tmr);nonav();
   const cv=$("#cv"),ctx=cv.getContext("2d");let W=0,H=0;
   const size=()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)};size();
   let drones=[],shots=[],parts=[],locked=true,cur=null,t0=0,left=0;const T0=performance.now();
+  /* 讀題時的敵情條：純裝飾，不能點，答題結果時有擊落／反擊反應 */
+  const RD={cv:$("#rcv"),bots:[],fx:null,last:0};RD.ctx=RD.cv.getContext("2d");
+  function radarSize(){const r=RD.cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);RD.w=r.width;RD.h=r.height;RD.cv.width=RD.w*d;RD.cv.height=RD.h*d;RD.ctx.setTransform(d,0,0,d,0,0)}
+  function radarSpawn(){RD.bots=[0,1,2,3].map(i=>({i,ph:Math.random()*6,alive:true,boom:0}));RD.fx=null;$("#rtl").textContent="掃描中";$("#rtr").textContent="HOSTILE ×4"}
+  function radarHit(ok){if(ok){const b=RD.bots[Math.floor(Math.random()*4)];b.alive=false;b.boom=performance.now();$("#rtl").textContent="目標擊落";$("#rtr").textContent="HOSTILE ×3"}
+    else{RD.fx=performance.now();$("#rtl").textContent="遭到反擊";}
+    if(RM)radarDraw(performance.now())}
+  function radarDraw(now){const c=RD.ctx,w=RD.w,h=RD.h;if(!w)return;const t=(now-T0)/1000,P=PAL[scene];
+    SCN[scene](c,w,h,t);
+    const sx=(t*.35%1)*w;const sg=c.createLinearGradient(sx-60,0,sx,0);sg.addColorStop(0,"rgba(0,0,0,0)");sg.addColorStop(1,P.hud);c.globalAlpha=.18;c.fillStyle=sg;c.fillRect(sx-60,0,60,h);c.globalAlpha=.6;c.fillStyle=P.hud;c.fillRect(sx,0,1,h);c.globalAlpha=1;
+    RD.bots.forEach(b=>{const x=w*(.16+b.i*.225)+Math.sin(t*.8+b.ph)*w*.03,y=h*(.38+(b.i%2?.12:0))+Math.sin(t*1.6+b.ph*2)*h*.07,r=Math.max(7,Math.min(11,h*.13));
+      if(!b.alive){const k=Math.min(1,(now-b.boom)/700);if(k<1){c.globalAlpha=1-k;c.fillStyle="#ffd36b";c.beginPath();c.arc(x,y,r*(1+k*2.2),0,7);c.fill();c.strokeStyle="#ff7a2e";c.lineWidth=2;c.beginPath();c.arc(x,y,r*(1.4+k*3),0,7);c.stroke();c.globalAlpha=1}return}
+      const hot=RD.fx&&now-RD.fx<900,col=hot?"#ff4a3d":P.hud;
+      c.save();c.translate(x,y);c.strokeStyle=col;c.fillStyle="rgba(0,0,0,.55)";c.lineWidth=1.4;
+      c.beginPath();c.ellipse(0,0,r*.55,r*.3,0,0,7);c.fill();c.stroke();
+      c.beginPath();c.moveTo(-r*.5,-r*.1);c.lineTo(-r*1.05,-r*.45);c.moveTo(r*.5,-r*.1);c.lineTo(r*1.05,-r*.45);c.stroke();
+      const sp=t*30+b.i;c.globalAlpha=.7;[-1,1].forEach(sd=>{c.beginPath();c.ellipse(sd*r*1.05,-r*.5,r*.45*Math.abs(Math.cos(sp)),r*.08,0,0,7);c.stroke()});c.globalAlpha=1;
+      c.fillStyle=hot||Math.sin(t*6+b.i)>0?"#ff4a3d":"#5d2a26";c.beginPath();c.arc(0,r*.05,r*.12,0,7);c.fill();
+      const q=r*1.5,l=r*.45;c.strokeStyle=col;c.globalAlpha=.55;c.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,bb])=>{c.moveTo(a*q,bb*q+(-bb)*l);c.lineTo(a*q,bb*q);c.lineTo(a*q+(-a)*l,bb*q)});c.stroke();c.restore()});
+    if(RD.fx){const k=(now-RD.fx)/900;if(k<1){c.fillStyle=`rgba(255,40,30,${.35*(1-k)})`;c.fillRect(0,0,w,h)}}}
+  function radarLoop(now){if(!document.body.contains(RD.cv))return;if(now-RD.last>33){RD.last=now;radarDraw(now)}requestAnimationFrame(radarLoop)}
+  radarSize();radarSpawn();if(RM)setTimeout(()=>radarDraw(performance.now()),50);else requestAnimationFrame(radarLoop);
+  addEventListener("resize",()=>{if(document.body.contains(RD.cv)){radarSize();if(RM)radarDraw(performance.now())}});
   const fmt=s=>`${Math.floor(Math.max(0,s)/60)}:${String(Math.max(0,s)%60).padStart(2,"0")}`;
   function hudUpd(){const m=maxHP(),n=Math.ceil(R.hp/m*10);$("#seg").innerHTML=[...Array(10)].map((_,i)=>`<i class="${i<n?"":"e"}"></i>`).join("");$("#hpn").textContent=R.hp+"/"+m;$("#hpw").classList.toggle("low",R.hp<m*.35);$("#bag").textContent=R.bag;
     $("#stk").textContent=R.streak>=2?`連擊 ×${R.streak}`:"";
@@ -973,7 +1028,7 @@ function mission(o){cancelAnimationFrame(raf);clearInterval(tmr);nonav();
     if($("#uScan"))$("#uScan").onclick=()=>{if(locked)return;if(strike()){R.scan--;gearUI()}};
     $("#uRadio").onclick=()=>{if(locked)return;S.items.radio--;left+=60;$("#tm").textContent=fmt(left);save();gearUI()}}
   function next(){if(R.qi>=queue.length)return evac(true);cur=queue[R.qi];const q=QMAP[cur.id];V=qview(q);
-    $("#fbk").innerHTML="";intel(q);optsUI(V);spawnDrones();gearUI();hudUpd();locked=false;t0=Date.now();clearLock();
+    $("#fbk").innerHTML="";intel(q);optsUI(V);spawnDrones();radarSpawn();if(RM)radarDraw(performance.now());gearUI();hudUpd();locked=false;t0=Date.now();clearLock();
     $("#fireBtn").onclick=()=>{if(sel>=0)fire(sel)};
     left=(q.g&&cur.first?210:q.full.length||q.oimg.length||q.blocks.some(b=>b.t==null)||q.g?120:80)+(CK==="rc"?5+5*CL:0)+(WK==="lmg"?15:0);$("#tm").textContent=fmt(left);$("#tmw").classList.remove("low");clearInterval(tmr);
     tmr=setInterval(()=>{left--;$("#tm").textContent=fmt(left);$("#tmw").classList.toggle("low",left<=10);if(left<=0)fire(-1)},1000)}
@@ -981,7 +1036,7 @@ function mission(o){cancelAnimationFrame(raf);clearInterval(tmr);nonav();
     const d=i>=0?drones[i]:null;
     const cine=$("#cine");cine.hidden=false;$("#cban").innerHTML="";size();{const tn=RM?1:(performance.now()-T0)/1000;drones.forEach(x=>{const p=dronePos(x,tn);x.x=p.x;x.y=p.y;x.lock=false})}
     const mz=muzzle();if(d){gunFx(mz,d);gunSfx(WK)}const sh=$("#gunel");sh.classList.remove("recoil");void sh.offsetWidth;sh.classList.add("recoil");
-    $("#opts").querySelectorAll(".opt").forEach((b,k)=>{b.disabled=true;if(k===q.a)b.classList.add("right");else if(k===i)b.classList.add("wrong")});
+    $("#opts").querySelectorAll(".opt").forEach((b,k)=>{b.disabled=true;b.classList.remove("lock");if(k===q.a)b.classList.add("right");else if(k===i)b.classList.add("wrong");else b.classList.add("dim")});radarHit(ok);
     const r0=rankIdx();mark(q.id,ok,fast,i>=0?q.p[i]:-1);R.done++;
     let msg,gain=0,expG=ok?20:5,ban="";const fx=[];
     if(ok){R.ok++;R.kills++;R.streak++;R.best=Math.max(R.best,R.streak);if(R.streak>(S.st.best||0))S.st.best=R.streak;
