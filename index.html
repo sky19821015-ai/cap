@@ -434,7 +434,7 @@ const RANKS=RK.map(r=>r.n);
 const GIMG=[0,1,2,3,4,5,6,7,8,9,10];
 const artOn=()=>S.art!=="3d";
 const artFig=(t,c="")=>`<img class="art ${c}" src="img/op${Math.max(0,Math.min(5,t|0))}.webp" alt="" draggable="false">`;
-const RIGB=[{w:356,h:900,hx:0.5,hw:0.22,brow:0.06,chin:0.15,R:[0.24,0.455],L:[0.65,0.27]},{w:357,h:900,hx:0.505,hw:0.23,brow:0.06,chin:0.14,R:[0.34,0.33],L:[0.74,0.415]},{w:381,h:900,hx:0.5,hw:0.22,brow:0.065,chin:0.14,R:[0.38,0.335],L:[0.91,0.205]},{w:379,h:900,hx:0.51,hw:0.22,brow:0.06,chin:0.13,R:[0.29,0.395],L:[0.66,0.29]},{w:380,h:900,hx:0.525,hw:0.2,brow:0.065,chin:0.135,R:[0.33,0.335],L:[0.6,0.255]},{w:350,h:900,hx:0.51,hw:0.215,brow:0.065,chin:0.135,R:[0.31,0.4],L:[0.73,0.43]}];
+const RIGB=[{w:329,h:900,hx:0.51,hw:0.24,brow:0.07,chin:0.15,R:[0.11,0.52],L:[0.62,0.28]},{w:337,h:900,hx:0.505,hw:0.24,brow:0.07,chin:0.15,R:[0.09,0.52],L:[0.62,0.275]},{w:327,h:900,hx:0.52,hw:0.24,brow:0.07,chin:0.15,R:[0.07,0.52],L:[0.62,0.28]},{w:334,h:900,hx:0.52,hw:0.24,brow:0.07,chin:0.15,R:[0.065,0.52],L:[0.61,0.275]},{w:337,h:900,hx:0.51,hw:0.24,brow:0.07,chin:0.15,R:[0.08,0.53],L:[0.62,0.275]},{w:337,h:900,hx:0.49,hw:0.24,brow:0.07,chin:0.15,R:[0.06,0.52],L:[0.65,0.275]}];
 const RIGG=[[.33,.62,.70,.45,640,231],[.36,.62,.72,.38,640,262],[.32,.72,.72,.42,640,180],[.30,.63,.62,.45,640,231],[.27,.58,.62,.40,640,224],[.25,.68,.62,.45,640,176],[.34,.33,.67,.45,640,132],[.28,.60,.62,.43,640,256],[.35,.62,.82,.55,640,281],[.27,.70,.60,.50,640,242],[.30,.62,.62,.42,640,203]];
 const RIGH=[[1.7,.1,360,251],[1.7,.05,360,217],[1.7,.35,360,258],[1.65,1.05,360,290],[1.5,1.15,341,360]];
 const RIGX=[[233,184],[346,207],[360,250],[360,275]];
@@ -444,7 +444,7 @@ function rigHTML(t,helm,gun,box){
   if(box!=null&&RIGX[box]){const[bw,bh]=RIGX[box],hh=.16*H*(box>=2?1.15:1),ww=hh*bw/bh;s+=`<img class="rbox" src="img/box${box}.webp" style="left:${P(.70*W,W)};top:${P(.995*H-hh,H)};width:${P(ww,W)}" alt="">`;}
   s+=`<img class="rbody" src="img/bd${t}.webp" alt="" draggable="false">`;
   const g=RIGG[gun];
-  if(g){const[gx,gy,fx,fy,gw,gh]=g,Rx=b.R[0]*W,Ry=b.R[1]*H,Lx=b.L[0]*W,Ly=b.L[1]*H,d=Math.hypot(Lx-Rx,Ly-Ry),gd=Math.hypot((fx-gx)*gw,(fy-gy)*gh),a=Math.atan2(Ly-Ry,Lx-Rx)-Math.atan2((fy-gy)*gh,(fx-gx)*gw),sc=Math.min(Math.max(d/gd,.95*W/gw),1.15*W/gw);
+  if(g){const[gx,gy,fx,fy,gw,gh]=g,Rx=b.R[0]*W,Ry=b.R[1]*H,Lx=b.L[0]*W,Ly=b.L[1]*H,d=Math.hypot(Lx-Rx,Ly-Ry),gd=Math.hypot((fx-gx)*gw,(fy-gy)*gh),a=Math.atan2(Ly-Ry,Lx-Rx)-Math.atan2((fy-gy)*gh,(fx-gx)*gw),sc=Math.min(Math.max(d/gd,.95*W/gw),1.6*W/gw);
     s+=`<img class="rgun" src="img/gun${gun}.webp" style="left:${P(Rx,W)};top:${P(Ry,H)};width:${P(gw*sc,W)};transform-origin:${gx*100}% ${gy*100}%;transform:translate(${-gx*100}%,${-gy*100}%) rotate(${a.toFixed(3)}rad)" alt="">`;
     s+=`<img class="rhand" src="img/bh${t}.webp" alt="">`;}
   if(helm>0&&RIGH[helm-1]){const[f,tt,iw,ih]=RIGH[helm-1],hw=b.hw*W*f,by=(b.brow+tt*(b.chin-b.brow))*H;
