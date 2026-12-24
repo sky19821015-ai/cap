@@ -434,7 +434,7 @@ const RANKS=RK.map(r=>r.n);
 const GIMG=[0,1,2,3,4,5,6,7,8,9,10];
 const artOn=()=>S.art!=="3d";
 const artFig=(t,c="")=>`<img class="art ${c}" src="img/op${Math.max(0,Math.min(5,t|0))}.webp" alt="" draggable="false">`;
-const RIGB=[{w:376,h:900,hx:0.496,hw:0.231,brow:.055,chin:.12,R:[0.33,0.324],a:0.7525,l:403.9},{w:382,h:900,hx:0.482,hw:0.225,brow:.055,chin:.12,R:[0.34,0.33],a:0.7409,l:408.0},{w:388,h:900,hx:0.468,hw:0.219,brow:.055,chin:.12,R:[0.32,0.324],a:0.7362,l:409.9},{w:401,h:900,hx:0.456,hw:0.214,brow:.055,chin:.12,R:[0.35,0.32],a:0.7296,l:412.2},{w:409,h:900,hx:0.461,hw:0.213,brow:.055,chin:.12,R:[0.37,0.32],a:0.7225,l:413.6},{w:404,h:900,hx:0.438,hw:0.223,brow:.055,chin:.12,R:[0.35,0.32],a:0.7189,l:412.4}];
+const RIGB=[{w:376,h:900,hx:0.496,hw:0.231,brow:.055,chin:.12,R:[0.33,0.324],L:[0.69,0.408],a:0.7525,l:403.9},{w:382,h:900,hx:0.482,hw:0.225,brow:.055,chin:.12,R:[0.34,0.33],L:[0.69,0.414],a:0.7409,l:408.0},{w:388,h:900,hx:0.468,hw:0.219,brow:.055,chin:.12,R:[0.32,0.324],L:[0.71,0.408],a:0.7362,l:409.9},{w:401,h:900,hx:0.456,hw:0.214,brow:.055,chin:.12,R:[0.35,0.32],L:[0.72,0.39],a:0.7296,l:412.2},{w:409,h:900,hx:0.461,hw:0.213,brow:.055,chin:.12,R:[0.37,0.32],L:[0.78,0.38],a:0.7225,l:413.6},{w:404,h:900,hx:0.438,hw:0.223,brow:.055,chin:.12,R:[0.35,0.32],L:[0.68,0.41],a:0.7189,l:412.4}];
 const RIGG=[[0.33,0.62,0.7,0.45,640,231,-0.0529,620.1],[0.36,0.62,0.72,0.38,640,262,-0.0769,620.0],[0.32,0.72,0.72,0.42,640,180,-0.0475,620.9],[0.3,0.63,0.62,0.45,640,231,-0.0635,623.5],[0.27,0.58,0.62,0.4,640,224,-0.0452,620.0],[0.25,0.68,0.62,0.45,640,176,-0.0484,624.3],[0.34,0.33,0.67,0.45,640,132,-0.0808,630.1],[0.28,0.6,0.62,0.43,640,256,0.009,615.6],[0.35,0.62,0.82,0.55,640,281,0.0008,623.0],[0.27,0.7,0.6,0.5,640,242,-0.0304,621.7],[0.3,0.62,0.62,0.42,640,203,-0.0592,624.3]];
 const RIGH=[[1.7,.1,360,251],[1.7,.05,360,217],[1.7,.35,360,258],[1.65,1.05,360,290],[1.5,1.15,341,360]];
 const RIGX=[[233,184],[346,207],[360,250],[360,275]];
@@ -444,7 +444,7 @@ function rigHTML(t,helm,gun,box){
   if(box!=null&&RIGX[box]){const[bw,bh]=RIGX[box],hh=.16*H*(box>=2?1.15:1),ww=hh*bw/bh;s+=`<img class="rbox" src="img/box${box}.webp" style="left:${P(.70*W,W)};top:${P(.995*H-hh,H)};width:${P(ww,W)}" alt="">`;}
   s+=`<img class="rbody" src="img/bd${t}.webp" alt="" draggable="false">`;
   const g=RIGG[gun];
-  if(g){const[gx,gy,,,gw,gh,ga,gl]=g,sc=b.l/gl,Rx=b.R[0]*W,Ry=b.R[1]*H,gy2=gy+.1,a=b.a-ga;
+  if(g){const[gx,gy,fx,fy,gw,gh,ga,gl]=g,sc=b.l/gl,Rx=b.R[0]*W,Ry=b.R[1]*H,gy2=gy+.1,a=Math.atan2(b.L[1]*H-Ry,b.L[0]*W-Rx)-Math.atan2((fy-gy2)*gh,(fx-gx)*gw);
     s+=`<img class="rgun" src="img/gun${gun}.webp" style="left:${P(Rx,W)};top:${P(Ry,H)};width:${P(gw*sc,W)};transform-origin:${gx*100}% ${gy2*100}%;transform:translate(${-gx*100}%,${-gy2*100}%) rotate(${a.toFixed(3)}rad)" alt="">`;
     s+=`<img class="rhand" src="img/bh${t}.webp" alt="">`;}
   if(helm>0&&RIGH[helm-1]){const[f,tt,iw,ih]=RIGH[helm-1],hw=b.hw*W*f,by=(b.brow+tt*(b.chin-b.brow))*H;
