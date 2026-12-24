@@ -388,6 +388,10 @@ textarea.code{width:100%;background:#0d1012;color:var(--fg);border:1px solid var
 .itms .gpic::after{content:"";position:absolute;left:10%;right:10%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--rc),transparent);opacity:.6}
 .itms .gpic>*{position:relative;z-index:1}
 
+.pv img.pvitem{display:block;width:62px;height:62px;object-fit:contain;margin:2px auto 0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.pv .pvnone{width:62px;height:62px;display:grid;place-items:center;color:var(--dim);font-size:13px;border:1px dashed var(--edge);margin-top:2px}
+.look img.camoimg{display:block;width:100%;aspect-ratio:1;object-fit:contain;padding:4px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+.ccard .opsm.clsart{display:flex;align-items:flex-end;justify-content:center}.ccard .opsm.clsart img.art{width:100%;height:auto}
 /* 2D 插畫 */
 img.art{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.6))}
 .stage .opfig.isart{top:56px;width:auto;height:360px}.stage .opfig.isart img.art{height:100%;width:auto;margin:0 auto;filter:drop-shadow(-1px 0 0 rgba(200,242,58,.35)) drop-shadow(0 18px 24px rgba(0,0,0,.7))}
@@ -760,7 +764,7 @@ function setup(){let look=S.look||0;nonav();
     ${radio("新兵報到！這裡的每一場任務都用真正的會考題當目標：<b>射中正確答案</b>才能擊落無人機、撿到物資，<b>活著撤離</b>才算數。先填你的代號。")}
     <div class="slab stack"><label class="eyebrow" for="cs">代號 CALLSIGN</label><input id="cs" maxlength="10" placeholder="例如：夜鷹" value="${esc(S.cs)}">
       <div class="eyebrow" style="margin-top:4px">迷彩 CAMO</div>
-      <div class="looks">${LOOKS.map((l,i)=>l.p?"":`<button class="look ${i===look?"on":""}" data-l="${i}" aria-pressed="${i===look}">${opSVG3(i,{armor:0,helm:1,box:-1,gun:0},null)}<div class="muted" style="text-align:center">${l.n}</div></button>`).join("")}</div>
+      <div class="looks">${LOOKS.map((l,i)=>l.p?"":`<button class="look ${i===look?"on":""}" data-l="${i}" aria-pressed="${i===look}"><img class="camoimg" src="img/camo${i}.webp" alt=""><div class="muted" style="text-align:center">${l.n}</div></button>`).join("")}</div>
       <button class="btn" id="go" style="font-size:18px;letter-spacing:.3em">報到</button></div>${cloudSetup()}<button class="btn ghost sm" id="codeRestore" style="align-self:center">有存檔代碼？點這裡還原</button></div>`;
     app.querySelectorAll(".look").forEach(b=>b.onclick=()=>{const v=$("#cs").value;look=+b.dataset.l;draw();$("#cs").value=v});
     bindCloudSetup();$("#codeRestore").onclick=restoreSheet;$("#go").onclick=()=>{S.cs=$("#cs").value.trim()||"新兵";S.look=look;if(!S.looks.includes(look))S.looks.push(look);save();hq()}};
@@ -832,12 +836,12 @@ function yearSheet(mode){mode=mode||"run";const sh=document.createElement("div")
 /* ================= 軍械庫 ================= */
 function shop(msg){navbar("shop");
   const tier=(k,arr,unit,eb,rmap)=>{const cur=S.gear[k],nx=arr[cur+1],r=rmap?rmap[cur]:cur,rn=nx?(rmap?rmap[cur+1]:cur+1):r;
-    const vb={helm:"70 -8 60 88",armor:"34 70 132 280",box:"92 78 76 116"}[k],ri=rankIdx(),fig=t=>k==="armor"&&artOn()?artFig(t,"pvart"):opSVG3(S.look,{...gearNow(),[k]:t},ri,k).replace(/viewBox="[^"]*"/,`viewBox="${vb}"`);
+    const vb={helm:"70 -8 60 88",armor:"34 70 132 280",box:"92 78 76 116"}[k],ri=rankIdx(),fig=t=>k==="armor"&&artOn()?artFig(t,"pvart"):k==="helm"?(t?`<img class="pvitem" src="img/helm${t-1}.webp" alt="">`:`<div class="pvnone">無</div>`):k==="box"?`<img class="pvitem" src="img/box${t}.webp" alt="">`:opSVG3(S.look,{...gearNow(),[k]:t},ri,k).replace(/viewBox="[^"]*"/,`viewBox="${vb}"`);
     return`<div class="itm" style="--rc:${RC(r)}"><div><span class="eyebrow">${eb}</span><br><b class="rname">${arr[cur].n}</b><span class="muted">${unit(arr[cur].v)}${nx?`<br>下一級：<span style="color:${RC(rn)}">${nx.n}</span>（${unit(nx.v)}）`:"・已滿級"}</span>
       ${nx?`<div class="pv"><div><small>目前</small>${fig(cur)}</div><b aria-hidden="true">→</b><div style="border-color:${RC(rn)}"><small style="color:${RC(rn)}">升級後</small>${fig(cur+1)}</div></div>`:""}</div>
       <div class="acts">${!nx?`<span class="tag ok">MAX</span>`:rkLocked(nx)?`<span class="tag">需 ${RK[needRk(nx.lv)].n}</span>`:`<button class="btn sm" data-g="${k}" ${S.cr<nx.p?"disabled":""}>升級 ◆${nx.p}</button>`}</div></div>`};
   const camo=LOOKS.map((l,i)=>{const own=S.looks.includes(i)||!l.p,on=S.look===i,lock=rkLocked(l);
-    return`<button class="look ${on?"on":""}" data-c="${i}" ${(!own&&(lock||S.cr<(l.p||0)))||on?"disabled":""} aria-pressed="${on}">${opSVG3(i,{armor:0,helm:0,box:-1,gun:0},null)}
+    return`<button class="look ${on?"on":""}" data-c="${i}" ${(!own&&(lock||S.cr<(l.p||0)))||on?"disabled":""} aria-pressed="${on}"><img class="camoimg" src="img/camo${i}.webp" alt="">
       <div style="text-align:center;font-size:13px">${l.n}</div><div class="muted" style="text-align:center;font-size:11.5px">${on?"使用中":own?"點一下換上":lock?"需 "+RK[needRk(l.lv)].n:"解鎖 ◆"+l.p}</div></button>`}).join("");
   const slot=(eb,n,r,sub)=>`<div class="slot" style="--rc:${RC(r)}"><span class="eyebrow">${eb}</span><b style="color:${RC(r)}">${n}</b><small>${sub}</small></div>`;
   app.innerHTML=`${pageHead("軍械庫","ARMORY · LOADOUT")}
@@ -870,7 +874,7 @@ function classes(msg){navbar("cls");const ri=rankIdx();
     <p class="muted" style="margin:0 0 10px">選一個兵種出任務。用這個兵種答對題目會累積專精經驗，專精越高能力越強；專精 5 級時臂章鑲金邊。</p>
     ${radio(msg)}
     <div class="clsgrid" style="margin-top:10px">${CLS.map(c=>{const open=clsOpen(c),on=S.cls===c.k,l=clsLv(c.k),x=S.cx[c.k]||0,nx=CXP[l];const pr=c.u?c.u.f():null;
-      return`<div class="ccard ${open?"":"locked"}" style="--cc:${c.c}"><div class="opsm">${opSVG3(S.look,{...S.gear,cls:c.k,clv:l},ri)}</div>
+      return`<div class="ccard ${open?"":"locked"}" style="--cc:${c.c}"><div class="opsm clsart"><img class="art" src="img/cls_${c.k}.webp" alt=""></div>
         <div style="min-width:0"><b style="color:${open?c.c:"var(--dim)"}">${c.ic} ${c.n}</b> ${open?`<span class="tag">專精 ${l}${l>=5?" MAX":""}</span>`:""}
         <span class="muted" style="display:block;font-size:12.5px;line-height:1.5;margin-top:2px">${c.d(open?l:1)}</span>
         ${open?(l<5?`<div class="mini"><span class="bar"><i style="width:${(x-CXP[l-1])/(nx-CXP[l-1])*100}%;background:${c.c}"></i></span><span class="num">${x}/${nx}</span></div>`:"")
