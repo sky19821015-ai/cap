@@ -393,6 +393,8 @@ textarea.code{width:100%;background:#0d1012;color:var(--fg);border:1px solid var
 .look img.camoimg{display:block;width:100%;aspect-ratio:1;object-fit:contain;padding:4px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 .ccard .opsm.clsart{display:flex;align-items:flex-end;justify-content:center;overflow:hidden}.ccard .opsm.clsart img.art{width:100%;height:auto;filter:none}
 .ccard.locked .opsm.clsart{filter:none}.ccard.locked .opsm.clsart img.art{filter:grayscale(1) brightness(.5)}
+.stat{position:relative}.stat img.sti{position:absolute;right:4px;top:4px;width:34px;height:34px;object-fit:contain}.stat:has(img.sti){padding-right:42px}.stat img.stg{display:block;width:96px;height:auto;margin:2px 0 1px}
+.side.l{top:88px;gap:6px}
 /* 2D 插畫 */
 img.art{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.6))}
 .stage .opfig.isart{top:56px;width:auto;height:360px}.stage .opfig.isart img.art{height:100%;width:auto;margin:0 auto;filter:drop-shadow(-1px 0 0 rgba(200,242,58,.35)) drop-shadow(0 18px 24px rgba(0,0,0,.7))}
@@ -794,9 +796,10 @@ function hq(msg){if(!S.cs)return setup();const ga0=checkAch();if(ga0.length&&!ms
     <div class="ltop"><div class="who"><div class="patch">${badgeSVG(ri,28)}</div><div style="min-width:0"><b>${esc(S.cs)}</b><span class="rk">${rankName()} · LV ${S.lv}</span><div class="xp"><i style="width:${S.exp/expNeed()*100}%"></i></div></div></div><div class="tr">${cloudChip()}${curChip()}</div></div>
     <div class="opfig${artOn()?" isart":""}">${artOn()?artFig(S.gear.armor):opSVG(S.look,gearNow(),ri)}</div>
     <div class="side l">
-      <div class="stat"><span class="eyebrow">HP</span><b>${maxHP()}</b></div>
+      <div class="stat"><span class="eyebrow">HELMET · HP</span><b>${maxHP()}</b><small>${HELM[S.gear.helm].n}</small>${S.gear.helm?`<img class="sti" src="img/helm${S.gear.helm-1}.webp" alt="">`:""}</div>
       <div class="stat" style="border-color:${RC(S.gear.armor)}"><span class="eyebrow">ARMOR</span><b><span class="rar" style="background:${RC(S.gear.armor)}"></span>${ROM[S.gear.armor]}</b><small>${ARMOR[S.gear.armor].n}</small></div>
-      <div class="stat" style="border-color:${RC(GR[S.gear.gun])}"><span class="eyebrow">WEAPON</span><b>${MK[S.mods[S.gear.gun]||0]}</b><small>${GUN[S.gear.gun].n}</small></div></div>
+      <div class="stat" style="border-color:${RC(GR[S.gear.gun])}"><span class="eyebrow">WEAPON</span><b>${MK[S.mods[S.gear.gun]||0]}</b><small>${GUN[S.gear.gun].n}</small><img class="stg" src="img/gun${S.gear.gun}.webp" alt=""></div>
+      <div class="stat" style="border-color:${RC(BOXR[S.gear.box])}"><span class="eyebrow">BACKPACK</span><small>${BOX[S.gear.box].n}</small><img class="sti" src="img/box${S.gear.box}.webp" alt=""></div></div>
     <div class="side r">
       <button class="chipbtn" id="clsBtn"><b style="color:${C.c}">${C.ic} ${C.n}</b><small>MASTERY ${cl()}/5</small></button>
       ${gate>=0?`<button class="chipbtn gate" id="examBtn"><b>晉升考核</b><small>${RK[gate].gate.t}</small></button>`:""}
