@@ -421,7 +421,7 @@ const RK=[{n:"列兵",lv:1},{n:"二等兵",lv:2},{n:"一等兵",lv:3},{n:"上等
   {n:"少將",lv:15,gate:{t:"將官考核",q:15,need:12}},{n:"中將",lv:17},{n:"上將",lv:19},{n:"一級上將",lv:22,gate:{t:"統帥考核",q:20,need:17}},{n:"特戰傳奇",lv:25}];
 const RANKS=RK.map(r=>r.n);
 /* 2D 插畫（Gemini 產）：人物依護甲等級、武器依槍種 */
-const GIMG=[0,1,2,3,4,5,6,7,10];
+const GIMG=[0,1,2,3,4,5,6,7,8,9,10];
 const artOn=()=>S.art!=="3d";
 const artFig=(t,c="")=>`<img class="art ${c}" src="img/op${Math.max(0,Math.min(5,t|0))}.webp" alt="" draggable="false">`;
 const ARMOR=[{n:"作戰服",v:0,p:0},{n:"軟式防彈衣",v:6,p:300},{n:"陶瓷插板背心",v:12,p:800},{n:"重型防護甲",v:18,p:1800},{n:"外骨骼護甲",v:22,p:3500,lv:9},{n:"奈米戰甲",v:26,p:6000,lv:12}];
