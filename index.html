@@ -387,6 +387,14 @@ textarea.code{width:100%;background:#0d1012;color:var(--fg);border:1px solid var
 .itms .gpic::before{content:"";position:absolute;inset:8% 4% 0;z-index:0;background:radial-gradient(ellipse 60% 55% at 50% 60%,color-mix(in srgb,var(--rc) 28%,transparent),transparent 72%);pointer-events:none}
 .itms .gpic::after{content:"";position:absolute;left:10%;right:10%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--rc),transparent);opacity:.6}
 .itms .gpic>*{position:relative;z-index:1}
+
+/* 2D 插畫 */
+img.art{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 16px 22px rgba(0,0,0,.6))}
+.stage .opfig.isart{top:56px;width:auto;height:360px}.stage .opfig.isart img.art{height:100%;width:auto;margin:0 auto;filter:drop-shadow(-1px 0 0 rgba(200,242,58,.35)) drop-shadow(0 18px 24px rgba(0,0,0,.7))}
+.enlist .opfig.isart{width:auto;height:100%;top:6px}.enlist .opfig.isart img.art{height:100%;width:auto}
+.opsm.isart{display:flex;align-items:flex-end;justify-content:center;padding:6px 4px 0;min-height:170px}.opsm.isart img.art{width:auto;height:168px}
+.pv img.pvart{width:auto;height:96px;margin:2px auto 0}
+.gpic img.gimg{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
 </style>
 
 <div class="wrap" id="wrap">
@@ -412,6 +420,10 @@ const RK=[{n:"列兵",lv:1},{n:"二等兵",lv:2},{n:"一等兵",lv:3},{n:"上等
   {n:"少尉",lv:9,gate:{t:"軍官考核",q:10,need:8}},{n:"中尉",lv:10},{n:"上尉",lv:11},{n:"少校",lv:12,gate:{t:"校官考核",q:12,need:10}},{n:"中校",lv:13},{n:"上校",lv:14},
   {n:"少將",lv:15,gate:{t:"將官考核",q:15,need:12}},{n:"中將",lv:17},{n:"上將",lv:19},{n:"一級上將",lv:22,gate:{t:"統帥考核",q:20,need:17}},{n:"特戰傳奇",lv:25}];
 const RANKS=RK.map(r=>r.n);
+/* 2D 插畫（Gemini 產）：人物依護甲等級、武器依槍種 */
+const GIMG=[0,1,2,3,4,5,6,7,10];
+const artOn=()=>S.art!=="3d";
+const artFig=(t,c="")=>`<img class="art ${c}" src="img/op${Math.max(0,Math.min(5,t|0))}.webp" alt="" draggable="false">`;
 const ARMOR=[{n:"作戰服",v:0,p:0},{n:"軟式防彈衣",v:6,p:300},{n:"陶瓷插板背心",v:12,p:800},{n:"重型防護甲",v:18,p:1800},{n:"外骨骼護甲",v:22,p:3500,lv:9},{n:"奈米戰甲",v:26,p:6000,lv:12}];
 const HELM=[{n:"無頭盔",v:0,p:0},{n:"戰術頭盔",v:20,p:250},{n:"夜視頭盔",v:40,p:700},{n:"特戰頭盔",v:60,p:1500},{n:"戰情頭盔",v:80,p:3200,lv:9},{n:"全罩戰術面具",v:100,p:5500,lv:12}];
 const BOX=[{n:"小型保險箱",v:.3,p:0},{n:"中型保險箱",v:.5,p:400},{n:"大型保險箱",v:.7,p:1200},{n:"鈦合金保險箱",v:.85,p:2500,lv:6}];
@@ -744,7 +756,7 @@ const medalSVG=(got)=>`<svg viewBox="0 0 34 34" width="34" height="34" aria-hidd
 /* ================= 首次設定 ================= */
 function setup(){let look=S.look||0;nonav();
   const draw=()=>{app.innerHTML=`<div class="stack">
-    <div class="enlist"><div class="opfig">${opSVG3(look,{armor:0,helm:1,box:-1,gun:0},0,"live")}</div><h1>會考<span>特戰隊</span><small>SOCIAL STUDIES OPS · 110–115</small></h1></div>
+    <div class="enlist"><div class="opfig${artOn()?" isart":""}">${artOn()?artFig(2):opSVG3(look,{armor:0,helm:1,box:-1,gun:0},0,"live")}</div><h1>會考<span>特戰隊</span><small>SOCIAL STUDIES OPS · 110–115</small></h1></div>
     ${radio("新兵報到！這裡的每一場任務都用真正的會考題當目標：<b>射中正確答案</b>才能擊落無人機、撿到物資，<b>活著撤離</b>才算數。先填你的代號。")}
     <div class="slab stack"><label class="eyebrow" for="cs">代號 CALLSIGN</label><input id="cs" maxlength="10" placeholder="例如：夜鷹" value="${esc(S.cs)}">
       <div class="eyebrow" style="margin-top:4px">迷彩 CAMO</div>
@@ -775,7 +787,7 @@ function hq(msg){if(!S.cs)return setup();const ga0=checkAch();if(ga0.length&&!ms
   const goLabel=ZSEL==="bounty"?`懸賞追緝 · ${Math.min(6,bn)} 個目標`:`${SUBJ[ZSEL].zone} · 5 波`;
   app.innerHTML=`<div class="lobby"><div class="stage"><div class="beam"></div><div class="stencil">${["ALPHA","BRAVO","DELTA","SIERRA","VICTOR"][S.cs.length%5]}-0${(S.lv%9)+1}</div><div class="floor"></div><div class="ring"></div>
     <div class="ltop"><div class="who"><div class="patch">${badgeSVG(ri,28)}</div><div style="min-width:0"><b>${esc(S.cs)}</b><span class="rk">${rankName()} · LV ${S.lv}</span><div class="xp"><i style="width:${S.exp/expNeed()*100}%"></i></div></div></div><div class="tr">${cloudChip()}${curChip()}</div></div>
-    <div class="opfig">${opSVG(S.look,gearNow(),ri)}</div>
+    <div class="opfig${artOn()?" isart":""}">${artOn()?artFig(S.gear.armor):opSVG(S.look,gearNow(),ri)}</div>
     <div class="side l">
       <div class="stat"><span class="eyebrow">HP</span><b>${maxHP()}</b></div>
       <div class="stat" style="border-color:${RC(S.gear.armor)}"><span class="eyebrow">ARMOR</span><b><span class="rar" style="background:${RC(S.gear.armor)}"></span>${ROM[S.gear.armor]}</b><small>${ARMOR[S.gear.armor].n}</small></div>
@@ -820,7 +832,7 @@ function yearSheet(mode){mode=mode||"run";const sh=document.createElement("div")
 /* ================= 軍械庫 ================= */
 function shop(msg){navbar("shop");
   const tier=(k,arr,unit,eb,rmap)=>{const cur=S.gear[k],nx=arr[cur+1],r=rmap?rmap[cur]:cur,rn=nx?(rmap?rmap[cur+1]:cur+1):r;
-    const vb={helm:"70 -8 60 88",armor:"34 70 132 280",box:"92 78 76 116"}[k],ri=rankIdx(),fig=t=>opSVG3(S.look,{...gearNow(),[k]:t},ri,k).replace(/viewBox="[^"]*"/,`viewBox="${vb}"`);
+    const vb={helm:"70 -8 60 88",armor:"34 70 132 280",box:"92 78 76 116"}[k],ri=rankIdx(),fig=t=>k==="armor"&&artOn()?artFig(t,"pvart"):opSVG3(S.look,{...gearNow(),[k]:t},ri,k).replace(/viewBox="[^"]*"/,`viewBox="${vb}"`);
     return`<div class="itm" style="--rc:${RC(r)}"><div><span class="eyebrow">${eb}</span><br><b class="rname">${arr[cur].n}</b><span class="muted">${unit(arr[cur].v)}${nx?`<br>下一級：<span style="color:${RC(rn)}">${nx.n}</span>（${unit(nx.v)}）`:"・已滿級"}</span>
       ${nx?`<div class="pv"><div><small>目前</small>${fig(cur)}</div><b aria-hidden="true">→</b><div style="border-color:${RC(rn)}"><small style="color:${RC(rn)}">升級後</small>${fig(cur+1)}</div></div>`:""}</div>
       <div class="acts">${!nx?`<span class="tag ok">MAX</span>`:rkLocked(nx)?`<span class="tag">需 ${RK[needRk(nx.lv)].n}</span>`:`<button class="btn sm" data-g="${k}" ${S.cr<nx.p?"disabled":""}>升級 ◆${nx.p}</button>`}</div></div>`};
@@ -829,7 +841,7 @@ function shop(msg){navbar("shop");
       <div style="text-align:center;font-size:13px">${l.n}</div><div class="muted" style="text-align:center;font-size:11.5px">${on?"使用中":own?"點一下換上":lock?"需 "+RK[needRk(l.lv)].n:"解鎖 ◆"+l.p}</div></button>`}).join("");
   const slot=(eb,n,r,sub)=>`<div class="slot" style="--rc:${RC(r)}"><span class="eyebrow">${eb}</span><b style="color:${RC(r)}">${n}</b><small>${sub}</small></div>`;
   app.innerHTML=`${pageHead("軍械庫","ARMORY · LOADOUT")}
-    <div class="loadout"><div class="opsm">${opSVG(S.look,gearNow(),rankIdx())}</div>
+    <div class="loadout"><div class="opsm${artOn()?" isart":""}">${artOn()?artFig(S.gear.armor):opSVG(S.look,gearNow(),rankIdx())}</div>
       <div class="slots">${slot("HELMET",HELM[S.gear.helm].n,S.gear.helm,`HP ${maxHP()}`)}${slot("ARMOR",ARMOR[S.gear.armor].n,S.gear.armor,`受傷 ${BASE_DMG-ARMOR[S.gear.armor].v}`)}
         ${slot("BACKPACK",BOX[S.gear.box].n,BOXR[S.gear.box],`保住 ${Math.round(BOX[S.gear.box].v*100)}%`)}${slot("PRIMARY",GUN[S.gear.gun].n,GR[S.gear.gun],`${MK[S.mods[S.gear.gun]||0]}・物資 +${Math.round((GUN[S.gear.gun].v+(S.mods[S.gear.gun]||0)*.06)*100)}%`)}</div></div>
     ${msg?`<div style="margin-top:12px">${radio(msg,"ARMORY//")}</div>`:""}
@@ -837,7 +849,7 @@ function shop(msg){navbar("shop");
     <div class="itms">${tier("helm",HELM,v=>`最大 HP ${100+v}`,"HELMET 頭盔")}${tier("armor",ARMOR,v=>`被擊中傷害 ${BASE_DMG-v}`,"ARMOR 護甲")}${tier("box",BOX,v=>`陣亡時保住 ${Math.round(v*100)}% 背包物資`,"BACKPACK 保險箱",BOXR)}</div>
     <div class="sec"><b>武器庫</b><span class="eyebrow">WEAPONS · ${S.guns.length}/${GUN.length}</span></div>
     <div class="itms">${GUN.map((w,i)=>{const own=S.guns.includes(i),on=S.gear.gun===i,m=S.mods[i]||0,lk=gunLock(i);
-      return`<div class="itm ${on?"on":""}" style="--rc:${RC(GR[i])}"><div style="min-width:0"><div class="gpic"><svg data-s3='{"view":"gun","gun":${i}}' viewBox="-8 -24 126 54" aria-hidden="true">${rifleG(i)}</svg></div><b class="rname">${w.n}</b> ${own?`<span class="tag">${MK[m]}</span>`:""}
+      return`<div class="itm ${on?"on":""}" style="--rc:${RC(GR[i])}"><div style="min-width:0"><div class="gpic">${GIMG.includes(i)?`<img class="gimg" src="img/gun${i}.webp" alt="" draggable="false">`:`<svg data-s3='{"view":"gun","gun":${i}}' viewBox="-8 -24 126 54" aria-hidden="true">${rifleG(i)}</svg>`}</div><b class="rname">${w.n}</b> ${own?`<span class="tag">${MK[m]}</span>`:""}
         <span class="muted">${w.t}・物資 +${Math.round((w.v+m*.06)*100)}%</span></div>
         <div class="acts">${!own?(lk?`<span class="tag">${lk}</span>`:`<button class="btn sm" data-buy="${i}" ${S.cr<w.p?"disabled":""}>購買 ◆${w.p}</button>`)
           :`${on?`<span class="tag ok">使用中</span>`:`<button class="btn ghost sm" data-eq="${i}">裝備</button>`}${m<4?`<button class="btn sm" data-mod="${i}" ${S.cr<modCost(i,m)?"disabled":""}>改裝 ◆${modCost(i,m)}</button>`:`<span class="tag ok">Mk.V</span>`}`}</div></div>`}).join("")}</div>
@@ -894,7 +906,7 @@ function report(){navbar("rep");
     <button class="btn ghost sm" id="toWb" style="margin-bottom:8px">打開錯題本（看你選的答案和解析）</button>
     <div class="stack" style="gap:6px">${weak.length?weak.map(([id,r])=>{const q=QMAP[id];
       return`<div class="wk"><span class="num muted" style="font-weight:500">${q.y} 年第 ${q.n} 題・${SUBJ[q.s].name}・錯 ${r.w} 次／對 ${r.c} 次</span><span>${esc((q.q||"（圖表題）").replace(/\n/g," ").slice(0,60))}…</span></div>`}).join(""):`<p class="muted">還沒有答錯紀錄。</p>`}</div>
-    <div class="sec"><b>顯示與音效</b><span class="eyebrow">SETTINGS</span></div><div class="slab stack" style="gap:12px"><div class="setrow"><span>題目字體</span><div class="filt">${FZ.map((f,i)=>`<button data-fzset="${i}" class="${i===fzI()?"on":""}">${f.n}</button>`).join("")}</div></div><div class="setrow"><span>3D 人物（大廳、軍械庫；手機較舊或會燙可關閉）<br><small class="muted">人物模型：Mixamo 角色 Vanguard；槍枝模型：Quaternius（CC0）</small></span><div class="filt"><button data-d3set="0" class="${S.d3===false?"on":""}">關</button><button data-d3set="1" class="${S.d3===false?"":"on"}">開</button></div></div><div class="setrow"><span>音效（開火、命中、爆炸、撤離）</span><div class="filt"><button data-sndset="0" class="${S.snd?"":"on"}">關</button><button data-sndset="1" class="${S.snd?"on":""}">開</button></div></div></div>
+    <div class="sec"><b>顯示與音效</b><span class="eyebrow">SETTINGS</span></div><div class="slab stack" style="gap:12px"><div class="setrow"><span>題目字體</span><div class="filt">${FZ.map((f,i)=>`<button data-fzset="${i}" class="${i===fzI()?"on":""}">${f.n}</button>`).join("")}</div></div><div class="setrow"><span>大廳人物外觀<br><small class="muted">插畫會隨護甲等級換裝；3D 模型會顯示迷彩與頭盔</small></span><div class="filt"><button data-artset="art" class="${artOn()?"on":""}">插畫</button><button data-artset="3d" class="${artOn()?"":"on"}">3D 模型</button></div></div><div class="setrow"><span>3D 縮圖（迷彩、兵種卡；手機較舊或會燙可關閉）<br><small class="muted">人物模型：Mixamo 角色 Vanguard；槍枝模型：Quaternius（CC0）</small></span><div class="filt"><button data-d3set="0" class="${S.d3===false?"on":""}">關</button><button data-d3set="1" class="${S.d3===false?"":"on"}">開</button></div></div><div class="setrow"><span>音效（開火、命中、爆炸、撤離）</span><div class="filt"><button data-sndset="0" class="${S.snd?"":"on"}">關</button><button data-sndset="1" class="${S.snd?"on":""}">開</button></div></div></div>
     ${cloudReport()}${backupHTML()}
     <button class="btn ghost sm" id="reset" style="margin-top:4px">重置所有進度</button>`;
   $("#toWb").onclick=()=>wrongBook();bindUnits(app);bindBackup();
@@ -1660,8 +1672,10 @@ function build3D(T,el,look,g,ri,mode){init3D(T);
 window.addEventListener("resize",()=>{if(D3.el&&D3.el.isConnected&&D3.fit)D3.fit()});
 
 /* 掛到大廳與軍械庫 */
-{const _hq=hq;hq=function(...a){const r=_hq.apply(this,a);mount3D(app.querySelector(".stage .opfig"),S.look,gearNow(),rankIdx(),"lobby");return r};
- const _shop=shop;shop=function(...a){const r=_shop.apply(this,a);mount3D(app.querySelector(".loadout .opsm"),S.look,gearNow(),rankIdx(),"armory");return r}}
+{const _hq=hq;hq=function(...a){const r=_hq.apply(this,a);if(!artOn())mount3D(app.querySelector(".stage .opfig"),S.look,gearNow(),rankIdx(),"lobby");return r};
+ const _shop=shop;shop=function(...a){const r=_shop.apply(this,a);if(!artOn())mount3D(app.querySelector(".loadout .opsm"),S.look,gearNow(),rankIdx(),"armory");return r}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-artset]");if(!b)return;S.art=b.dataset.artset;save();
+  document.querySelectorAll("[data-artset]").forEach(x=>x.classList.toggle("on",x.dataset.artset===(artOn()?"art":"3d")));toast(artOn()?"大廳人物：插畫":"大廳人物：3D 模型")});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-d3set]");if(!b)return;S.d3=b.dataset.d3set==="1";save();
   document.querySelectorAll("[data-d3set]").forEach(x=>x.classList.toggle("on",(x.dataset.d3set==="1")===(S.d3!==false)));
   if(!S.d3&&D3.r){const c=D3.r.domElement;if(c.parentNode){c.parentNode.classList.remove("has3d");c.remove()}D3.el=null}
