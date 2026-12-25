@@ -1298,7 +1298,7 @@ applyFz();
 /* ================= 音效（槍聲為真實錄音 snd/*.mp3，其餘程式合成；預設關閉） =================
    槍聲錄音來源：The Free Firearm Sound Library（Ben Jaszczak 等人，CC0 公眾領域） */
 let AC=null,NB=null,MB=null;const GB={};
-function gunLoad(a){["ar","crb","dmr","smg","lmg","sg","snp","gold","gl"].forEach(k=>{if(GB[k]!==undefined)return;GB[k]=null;
+function gunLoad(a){["ar","crb","dmr","smg","lmg","sg","snp","gold","gl","rail"].forEach(k=>{if(GB[k]!==undefined)return;GB[k]=null;
   fetch("snd/"+k+".mp3").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>a.decodeAudioData(b,d=>{GB[k]=d},()=>{})).catch(()=>{})})}
 function smp(a,k,t,o){const b=GB[k];if(!b)return false;const s=a.createBufferSource();s.buffer=b;s.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*(o.jit||.04));
   const g=a.createGain();g.gain.value=o.vol||1;let n=g;if(o.lp){const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=o.lp;g.connect(f);n=f}
@@ -1352,7 +1352,7 @@ const SFX={
     tn(a,t,.12,{f0:rail?300:600,f1:rail?2400:3200,sweep:.12,type:"sawtooth",vol:.05,lp:5000});
     const z=t+.12;tn(a,z,.4,{f0:rail?1400:2600,f1:rail?90:180,type:"sawtooth",vol:.16,lp:6000,wet:.4});
     tn(a,z,.35,{f0:rail?700:1300,f1:rail?60:120,type:"square",vol:.08,det:12,lp:3000,wet:.4});
-    nz(a,z,.25,{type:"highpass",f0:4000,vol:.25,wet:.3});if(rail)tn(a,z,.3,{f0:90,f1:40,vol:.6})},
+    nz(a,z,.25,{type:"highpass",f0:4000,vol:.25,wet:.3});if(rail){tn(a,z,.3,{f0:90,f1:40,vol:.6});smp(a,"rail",z,{vol:.9,wet:.2})}},
   boom:(a,big)=>{const t=a.currentTime,v=big?1:.75;
     tn(a,t,big?.9:.6,{f0:110,f1:30,vol:1*v});nz(a,t,.05,{type:"highpass",f0:2000,vol:.7*v});
     nz(a,t,big?1.6:1.1,{f0:2400,f1:60,vol:.9*v,wet:.6});nz(a,t+.05,big?1.2:.8,{type:"bandpass",f0:300,f1:80,q:.6,vol:.6*v,wet:.8});
