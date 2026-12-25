@@ -885,13 +885,13 @@ function shop(msg){navbar("shop");
     <div class="sec"><b>迷彩</b><span class="eyebrow">CAMO</span></div><div class="looks">${camo}</div>
     <div class="sec"><b>戰術道具</b><span class="eyebrow">CONSUMABLES</span></div>
     <div class="itms">${Object.entries(ITEMS).map(([k,it])=>`<div class="itm" style="--rc:var(--cyan)"><div><b>${it.n}</b> <span class="tag">持有 ${S.items[k]}</span><span class="muted">${it.d}</span></div><div class="acts"><button class="btn sm" data-i="${k}" ${S.cr<it.p?"disabled":""}>購買 ◆${it.p}</button></div></div>`).join("")}</div>`;
-  app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const k=b.dataset.g,arr={armor:ARMOR,helm:HELM,box:BOX}[k],nx=arr[S.gear[k]+1];S.cr-=nx.p;S.gear[k]++;save();shop(`換上${nx.n}。`)});
-  app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{const i=+b.dataset.buy;S.cr-=GUN[i].p;S.guns.push(i);S.gear.gun=i;save();const ga=checkAch();shop(`取得${GUN[i].n}，已經裝備。${ga.length?"獲得勳章："+ga.map(a=>a.n).join("、")+"！":""}`)});
+  app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const k=b.dataset.g,arr={armor:ARMOR,helm:HELM,box:BOX}[k],nx=arr[S.gear[k]+1];S.cr-=nx.p;S.gear[k]++;save();sfx("buy");shop(`換上${nx.n}。`)});
+  app.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{const i=+b.dataset.buy;S.cr-=GUN[i].p;S.guns.push(i);S.gear.gun=i;save();sfx("buy");const ga=checkAch();shop(`取得${GUN[i].n}，已經裝備。${ga.length?"獲得勳章："+ga.map(a=>a.n).join("、")+"！":""}`)});
   app.querySelectorAll("[data-eq]").forEach(b=>b.onclick=()=>{const i=+b.dataset.eq;S.gear.gun=i;save();shop(`換上${GUN[i].n}。`)});
-  app.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{const i=+b.dataset.mod,m=S.mods[i]||0;S.cr-=modCost(i,m);S.mods[i]=m+1;save();const ga=checkAch();shop(`${GUN[i].n} 改裝到 ${MK[m+1]}，物資加成提高。${ga.length?"獲得勳章："+ga.map(a=>a.n).join("、")+"！":""}`)});
+  app.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{const i=+b.dataset.mod,m=S.mods[i]||0;S.cr-=modCost(i,m);S.mods[i]=m+1;save();sfx("buy");const ga=checkAch();shop(`${GUN[i].n} 改裝到 ${MK[m+1]}，物資加成提高。${ga.length?"獲得勳章："+ga.map(a=>a.n).join("、")+"！":""}`)});
   app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const i=+b.dataset.c,l=LOOKS[i];let m;
     if(!S.looks.includes(i)){if(l.p)S.cr-=l.p;S.looks.push(i);m=l.p?`解鎖${l.n}，已經換上。`:`換上${l.n}。`}else m=`換上${l.n}。`;S.look=i;save();shop(m)});
-  app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const k=b.dataset.i;S.cr-=ITEMS[k].p;S.items[k]++;save();shop(`${ITEMS[k].n} +1。`)})}
+  app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const k=b.dataset.i;S.cr-=ITEMS[k].p;S.items[k]++;save();sfx("buy");shop(`${ITEMS[k].n} +1。`)})}
 
 /* ================= 幹員（兵種） ================= */
 function classes(msg){navbar("cls");const ri=rankIdx();
@@ -1095,7 +1095,7 @@ function mission(o){cancelAnimationFrame(raf);clearInterval(tmr);nonav();
       let rocket=false;if(CK==="dm"&&R.streak%5===0){flat+=80+30*CL;rocket=true;fx.push(`火箭齊射 +${80+30*CL}`)}
       gain=Math.round((40+Math.min(cap,(R.streak-1)*step))*mult)+flat;R.bag+=gain;
       if(!fast){S.cx[CK]=(S.cx[CK]||0)+1}
-      const ds=drones,big=gl||rocket||WK==="gold";setTimeout(()=>{d.alive=false;boom(d.x,d.y,WK==="gold"?"#ffd700":"#ffb347",big?48:22);ds.forEach(x=>{if(x!==d)x.decoy=true});lootPop("+"+gain+" 物資");sfx("boom",big)},WK==="gl"?330:170);
+      const ds=drones,big=gl||rocket||WK==="gold";setTimeout(()=>{d.alive=false;boom(d.x,d.y,WK==="gold"?"#ffd700":"#ffb347",big?48:22);ds.forEach(x=>{if(x!==d)x.decoy=true});lootPop("+"+gain+" 物資");sfx("boom",big);setTimeout(()=>sfx("hit"),120)},WK==="gl"?330:170);
       if(rocket){const m2=muzzle();shots.push({x0:m2.x-10,y0:m2.y-30,x1:d.x,y1:d.y,t:performance.now()+120,c:"#ff8a5c",arc:1,d:420});setTimeout(()=>boom(d.x,d.y,"#ff8a5c",60),520)}
       ban=`<b class="hit">HIT</b><span>擊落 ${L[q.a]} · ◆+${gain}${R.streak>=3?` · 連擊 ×${R.streak}`:""}</span>${fx.length?`<em>${fx.join(" · ")}</em>`:""}`;
       msg=`<h4 style="color:var(--good)">擊落！正解 ${L[q.a]}</h4><div>${fast?"射得太快了，這次不加熟練星和兵種經驗（先把題目讀完）。":`熟練度 ${"★".repeat(stars(q.id))}${"☆".repeat(3-stars(q.id))}`}${R.streak>=3?`・連續擊落 ${R.streak}！`:""}</div>${fx.length?`<div class="fxs">${fx.map(t=>`<span class="tag" style="border-color:var(--gold);color:var(--gold)">${t}</span>`).join("")}</div>`:""}`}
@@ -1110,6 +1110,7 @@ function mission(o){cancelAnimationFrame(raf);clearInterval(tmr);nonav();
     let heal="";if(CK==="md"&&waveEnd&&!last&&!dead&&R.hp<maxHP()){const h=Math.min(maxHP()-R.hp,8+4*CL);R.hp+=h;heal=`<div style="color:var(--good)">醫護兵處置傷口，HP +${h}</div>`}
     const examFail=EX&&(R.done-R.ok)>EX.q-EX.need;
     save();hudUpd();chips();const r1=rankIdx(),pg=pendingGate();
+    if(r1>r0||up)setTimeout(()=>sfx("lvup"),900);else if(waveEnd&&!dead)setTimeout(()=>sfx("wave"),900);
     const upMsg=r1>r0?`<div style="color:var(--gold)">晉升為 ${rankName()}！臂章已更新。${promoNote(r1)}</div>`
       :up?`<div style="color:var(--gold)">升到 LV ${S.lv}！${pg>=0?`已取得「${RK[pg].gate.t}」資格，回基地參加考核才能晉升${RK[pg].n}。`:""}</div>`:"";
     $("#fbk").innerHTML=`<div class="fb ${ok?"":"bad"}">${msg}${q.x?`<div class="expl"><div class="ek">考點｜${q.x.k}</div><div>${q.x.t}</div><div class="en">解題提示（非官方，依官方答案撰寫）</div></div>`:""}${heal}${upMsg}
@@ -1137,7 +1138,7 @@ function mission(o){cancelAnimationFrame(raf);clearInterval(tmr);nonav();
     S.cr+=keep;if(ok){S.st.evac++;daily().evac++;if(R.done>=5&&R.ok===R.done)S.st.perf=(S.st.perf||0)+1}else S.st.kia++;
     let pass=false;if(EX){pass=R.hp>0&&R.ok>=EX.need;if(pass&&!S.passed.includes(o.gate)){S.passed.push(o.gate);S.cr+=100*o.gate}}
     const clsBefore=CLS.filter(clsOpen).map(c=>c.k);save();const ga=checkAch();const newCls=CLS.filter(c=>clsOpen(c)&&!clsBefore.includes(c.k));
-    const ov=document.createElement("div");ov.className="evac";
+    const ov=document.createElement("div");ov.className="evac";sfx(EX?(pass?"done":"fail"):ok?"evac":"fail");
     ov.innerHTML=ok?`<div><svg viewBox="0 0 200 90" aria-hidden="true"><g class="heli"><ellipse cx="100" cy="50" rx="42" ry="17" fill="#3a4248"/><rect x="130" y="45" width="60" height="6" fill="#3a4248"/><rect x="186" y="34" width="6" height="20" fill="#3a4248"/><path d="M78 44 Q84 34 100 34 L112 34 L112 50 L78 50Z" fill="#c8f23a" opacity=".55"/><rect x="40" y="27" width="120" height="2.5" fill="#8d9792"/><rect x="98" y="28" width="4" height="6" fill="#8d9792"/><path d="M76 68 H124 M84 68 V62 M116 68 V62" stroke="#8d9792" stroke-width="3"/><circle cx="62" cy="52" r="2" fill="#ff4a3d"/></g></svg>
       <div class="eyebrow" style="color:var(--sig);margin-top:8px">EXTRACTION IN PROGRESS</div><h2>撤離中</h2><div class="bar"><i></i></div></div>`
       :`<div><div class="eyebrow" style="color:var(--red)">SIGNAL LOST</div><h2 style="color:var(--red)">任務失敗</h2><p class="muted">HP 歸零，背包物資只保住保險箱裡的部分。</p></div>`;
@@ -1295,25 +1296,74 @@ document.addEventListener("click",e=>{let b;
 applyFz();
 
 /* ================= 音效（程式合成，預設關閉） ================= */
-let AC=null,NB=null;
-function ac(){if(!S.snd)return null;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
-function nz(a,t,dur,f0,f1,vol){if(!NB){NB=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  const s=a.createBufferSource();s.buffer=NB;const f=a.createBiquadFilter();f.type="lowpass";f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(a.destination);s.start(t);s.stop(t+dur+.02)}
-function tone(a,t,dur,f0,f1,vol,type){const o=a.createOscillator();o.type=type||"square";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.02)}
+let AC=null,NB=null,MB=null;
+function ac(){if(!S.snd)return null;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();busInit(AC)}if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
+function busInit(a){const c=a.createDynamicsCompressor();c.threshold.value=-16;c.knee.value=10;c.ratio.value=5;c.attack.value=.002;c.release.value=.18;
+  const m=a.createGain();m.gain.value=.95;c.connect(m);m.connect(a.destination);
+  const n=Math.floor(a.sampleRate*1.8),ib=a.createBuffer(2,n,a.sampleRate);for(let ch=0;ch<2;ch++){const d=ib.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+  const cv=a.createConvolver();cv.buffer=ib;const hp=a.createBiquadFilter();hp.type="highpass";hp.frequency.value=220;const rg=a.createGain();rg.gain.value=.5;cv.connect(hp);hp.connect(rg);rg.connect(c);
+  NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  MB={dry:c,rev:cv}}
+function route(a,node,wet,pan){let n=node;if(pan&&a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan;n.connect(p);n=p}n.connect(MB.dry);if(wet){const g=a.createGain();g.gain.value=wet;n.connect(g);g.connect(MB.rev)}}
+function envG(a,t,vol,atk,dur){const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+atk);g.gain.exponentialRampToValueAtTime(.0001,t+atk+dur);return g}
+/* 雜訊：type 濾波、f0→f1 掃頻 */
+function nz(a,t,dur,o){const s=a.createBufferSource();s.buffer=NB;s.playbackRate.value=o.rate||1;const f=a.createBiquadFilter();f.type=o.type||"lowpass";f.Q.value=o.q||.7;
+  f.frequency.setValueAtTime(o.f0,t);f.frequency.exponentialRampToValueAtTime(o.f1||o.f0,t+dur);const g=envG(a,t,o.vol,o.atk||.001,dur);
+  s.connect(f);f.connect(g);route(a,g,o.wet,o.pan);s.start(t,Math.random());s.stop(t+dur+.05)}
+function tn(a,t,dur,o){const s=a.createOscillator();s.type=o.type||"sine";s.frequency.setValueAtTime(o.f0,t);s.frequency.exponentialRampToValueAtTime(o.f1||o.f0,t+(o.sweep||dur));
+  if(o.det)s.detune.value=o.det;const g=envG(a,t,o.vol,o.atk||.002,dur);let n=s;if(o.lp){const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=o.lp;s.connect(f);n=f}
+  n.connect(g);route(a,g,o.wet,o.pan);s.start(t);s.stop(t+(o.atk||.002)+dur+.05)}
+/* 槍聲：爆裂 + 槍身 + 低頻衝擊 + 殘響尾音 */
+function bang(a,t,p){const v=p.v||1,pan=p.pan||0;
+  nz(a,t,.025,{type:"highpass",f0:p.crack||3000,vol:.9*v,pan});
+  nz(a,t,p.body||.11,{type:"bandpass",f0:p.bf||1400,f1:(p.bf||1400)*.3,q:.9,vol:1.1*v,wet:.25,pan});
+  tn(a,t,p.th||.14,{f0:p.lo||130,f1:38,vol:.9*v,pan});
+  nz(a,t+.01,p.tail||.45,{f0:p.tf||900,f1:120,vol:.35*v,wet:.9,pan})}
+function click(a,t,f,v){nz(a,t,.018,{type:"bandpass",f0:f,q:6,vol:v});tn(a,t,.03,{f0:f*.5,type:"square",vol:v*.15,lp:f})}
+function tink(a,t,v){[4300,6100,7900].forEach((f,i)=>tn(a,t+i*.002,.09+i*.02,{f0:f*(0.97+Math.random()*.06),vol:v*(1-i*.25),wet:.3,pan:.4}))}
+function casings(a,t,n){for(let i=0;i<n;i++){const tt=t+.28+i*.07+Math.random()*.03;tink(a,tt,.05);tink(a,tt+.09+Math.random()*.03,.025)}}
 const SFX={
-  lock:a=>{const t=a.currentTime;tone(a,t,.05,1300,1700,.06);tone(a,t+.07,.05,1700,2100,.05)},
-  shot:(a,n,gap,big)=>{const t=a.currentTime;for(let i=0;i<n;i++){nz(a,t+i*gap,big?.22:.12,big?2500:4200,200,big?.7:.5);tone(a,t+i*gap,.09,big?120:170,50,.32,"triangle")}},
-  laser:a=>{const t=a.currentTime;tone(a,t,.35,1800,200,.12,"sawtooth");tone(a,t,.35,900,120,.1,"square")},
-  boom:(a,big)=>{const t=a.currentTime;nz(a,t,big?1.3:.85,1400,50,big?.95:.75);tone(a,t,big?.8:.5,120,32,.6,"sine")},
-  miss:a=>{const t=a.currentTime;tone(a,t,.13,560,540,.12,"sawtooth");tone(a,t+.16,.13,420,400,.12,"sawtooth");nz(a,t+.05,.35,900,90,.45)},
-  evac:a=>{const t=a.currentTime;for(let i=0;i<16;i++)nz(a,t+i*.13,.09,600,110,.4*(1-i/18));tone(a,t,2,140,300,.04,"sawtooth")},
-  fail:a=>{const t=a.currentTime;tone(a,t,1.3,320,70,.14,"sawtooth");nz(a,t,.6,700,60,.3)},
-  done:a=>{const t=a.currentTime;[523,659,784].forEach((f,i)=>tone(a,t+i*.12,.25,f,f,.08,"triangle"))}};
+  lock:a=>{const t=a.currentTime;tn(a,t,.06,{f0:1320,vol:.12,wet:.15});tn(a,t+.075,.08,{f0:1760,vol:.11,wet:.2});click(a,t,2400,.08)},
+  tap:a=>{const t=a.currentTime;click(a,t,1800,.3);tn(a,t,.05,{f0:900,f1:600,vol:.1})},
+  shot:(a,k)=>{const t=a.currentTime;
+    if(k==="smg"){for(let i=0;i<3;i++)bang(a,t+i*.075,{v:.55,crack:3800,bf:1900,lo:170,tail:.3,pan:-.05+i*.05});casings(a,t,3)}
+    else if(k==="lmg"){for(let i=0;i<5;i++)bang(a,t+i*.06,{v:.75,bf:1100,lo:110,tail:.4,pan:(i%2?.08:-.08)});casings(a,t,5)}
+    else if(k==="crb"){for(let i=0;i<2;i++)bang(a,t+i*.085,{v:.75,bf:1500,lo:140});casings(a,t,2)}
+    else if(k==="dmr"){bang(a,t,{v:1,bf:1200,lo:120,tail:.7,tf:1100});casings(a,t,1)}
+    else if(k==="sg"){bang(a,t,{v:1.15,crack:2200,bf:800,body:.2,lo:90,th:.22,tail:.8,tf:700});
+      nz(a,t+.42,.06,{type:"bandpass",f0:900,q:2,vol:.35});click(a,t+.44,2600,.35);nz(a,t+.58,.07,{type:"bandpass",f0:1100,q:2,vol:.35});click(a,t+.61,3200,.4)}
+    else if(k==="snp"||k==="gold"){bang(a,t,{v:1.25,crack:2600,bf:1000,body:.16,lo:85,th:.25,tail:1.2,tf:1300});
+      nz(a,t+.35,.5,{f0:500,f1:150,vol:.12,wet:1});click(a,t+.75,2200,.3);click(a,t+.9,3000,.3);tink(a,t+1.05,.05)}
+    else if(k==="gl"){tn(a,t,.12,{f0:220,f1:70,vol:.9});nz(a,t,.09,{type:"bandpass",f0:600,q:1.5,vol:.7});nz(a,t+.03,.3,{type:"bandpass",f0:2500,f1:5000,q:1,vol:.12})}
+    else{bang(a,t,{v:.85});casings(a,t,1)}},
+  laser:(a,rail)=>{const t=a.currentTime;
+    tn(a,t,.12,{f0:rail?300:600,f1:rail?2400:3200,sweep:.12,type:"sawtooth",vol:.05,lp:5000});
+    const z=t+.12;tn(a,z,.4,{f0:rail?1400:2600,f1:rail?90:180,type:"sawtooth",vol:.16,lp:6000,wet:.4});
+    tn(a,z,.35,{f0:rail?700:1300,f1:rail?60:120,type:"square",vol:.08,det:12,lp:3000,wet:.4});
+    nz(a,z,.25,{type:"highpass",f0:4000,vol:.25,wet:.3});if(rail)tn(a,z,.3,{f0:90,f1:40,vol:.6})},
+  boom:(a,big)=>{const t=a.currentTime,v=big?1:.75;
+    tn(a,t,big?.9:.6,{f0:110,f1:30,vol:1*v});nz(a,t,.05,{type:"highpass",f0:2000,vol:.7*v});
+    nz(a,t,big?1.6:1.1,{f0:2400,f1:60,vol:.9*v,wet:.6});nz(a,t+.05,big?1.2:.8,{type:"bandpass",f0:300,f1:80,q:.6,vol:.6*v,wet:.8});
+    for(let i=0;i<(big?10:6);i++)nz(a,t+.08+Math.random()*.5,.04,{type:"bandpass",f0:2000+Math.random()*3000,q:3,vol:.12*v,pan:Math.random()-.5,wet:.4})},
+  hit:a=>{const t=a.currentTime;tn(a,t,.12,{f0:1975,vol:.12,wet:.2});tn(a,t+.06,.25,{f0:2637,vol:.1,wet:.35})},
+  miss:a=>{const t=a.currentTime;
+    nz(a,t,.08,{type:"bandpass",f0:700,q:1.2,vol:.9});tn(a,t,.25,{f0:160,f1:50,vol:.8});
+    nz(a,t+.04,.5,{f0:1200,f1:90,vol:.4,wet:.4});
+    [0,.18].forEach(d=>tn(a,t+.12+d,.14,{f0:440,f1:415,type:"sawtooth",vol:.07,lp:1800}));
+    tn(a,t+.08,.9,{f0:3800,f1:3700,vol:.018})},
+  wave:a=>{const t=a.currentTime;[0,.09].forEach((d,i)=>tn(a,t+d,.18,{f0:i?1175:880,vol:.09,type:"triangle",wet:.3}))},
+  buy:a=>{const t=a.currentTime;click(a,t,2800,.3);nz(a,t+.03,.08,{type:"bandpass",f0:1600,q:3,vol:.3});click(a,t+.12,1900,.35);
+    [1568,2093].forEach((f,i)=>tn(a,t+.16+i*.08,.3,{f0:f,vol:.08,wet:.35}))},
+  lvup:a=>{const t=a.currentTime;[523,659,784,1047].forEach((f,i)=>{tn(a,t+i*.09,.5,{f0:f,type:"sawtooth",vol:.05,lp:2600,wet:.4});tn(a,t+i*.09,.5,{f0:f*2,vol:.03,wet:.4})})},
+  evac:a=>{const t=a.currentTime;for(let i=0;i<22;i++){const v=.5*Math.min(1,i/4)*(1-i/24);nz(a,t+i*.085,.07,{f0:420,f1:120,vol:v,q:1.2});}
+    tn(a,t,2,{f0:95,f1:85,type:"sawtooth",vol:.05,lp:400,atk:.3});
+    [392,523,659,784].forEach((f,i)=>tn(a,t+.9+i*.12,.6,{f0:f,type:"sawtooth",vol:.045,lp:2200,wet:.5}))},
+  fail:a=>{const t=a.currentTime;tn(a,t,1.4,{f0:330,f1:80,type:"sawtooth",vol:.09,lp:1400,wet:.5});tn(a,t,1.4,{f0:220,f1:55,vol:.25});nz(a,t,.9,{f0:900,f1:60,vol:.35,wet:.6});
+    [0,.35,.7].forEach(d=>tn(a,t+.3+d,.3,{f0:392-d*80,type:"triangle",vol:.06,wet:.5}))},
+  done:a=>{const t=a.currentTime;[[523,0],[659,.12],[784,.24],[1047,.42]].forEach(([f,d])=>{tn(a,t+d,.6,{f0:f,type:"sawtooth",vol:.05,lp:2400,wet:.45});tn(a,t+d,.6,{f0:f/2,type:"triangle",vol:.05,wet:.3})})}};
 function sfx(k,...x){const a=ac();if(a)try{SFX[k](a,...x)}catch(e){}}
-function gunSfx(k){if(k==="laser"||k==="rail")return sfx("laser");if(k==="gl")return sfx("shot",1,0,true);
-  const n={smg:3,lmg:5,crb:2,sg:1}[k]||1,gap={smg:.07,lmg:.055,crb:.08}[k]||0;sfx("shot",n,gap,k==="sg"||k==="snp"||k==="gold")}
+document.addEventListener("click",e=>{const b=e.target.closest(".btn,#nav button,.tg button");if(b&&b.id!=="fireBtn"&&!b.disabled)sfx("tap")},true);
+function gunSfx(k){if(k==="laser"||k==="rail")return sfx("laser",k==="rail");sfx("shot",k)}
 
 /* ================= 單元分析 ================= */
 const UNITS={G1:"地圖判讀（經緯度・等高線・比例尺）",G2:"地形與水文",G3:"氣候",G4:"人口・聚落・文化",G5:"產業與經濟活動",G6:"區域特色（臺灣・中國・世界各區）",G7:"環境與全球議題",
