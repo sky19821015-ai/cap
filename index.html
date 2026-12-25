@@ -1333,12 +1333,10 @@ const SFX={
   tap:a=>{const t=a.currentTime;click(a,t,1800,.3);tn(a,t,.05,{f0:900,f1:600,vol:.1})},
   shot:(a,k)=>{const t=a.currentTime;
     if(GB[k]){
-      if(k==="smg"){for(let i=0;i<3;i++)smp(a,k,t+i*.075,{vol:.75,pan:-.05+i*.05,wet:.12});casings(a,t,3)}
-      else if(k==="crb"){for(let i=0;i<2;i++)smp(a,k,t+i*.085,{vol:.85,wet:.12});casings(a,t,2)}
-      else if(k==="sg"){smp(a,k,t,{vol:1,wet:.1});nz(a,t+.45,.06,{type:"bandpass",f0:900,q:2,vol:.3});click(a,t+.47,2600,.3);nz(a,t+.62,.07,{type:"bandpass",f0:1100,q:2,vol:.3});click(a,t+.65,3200,.35)}
-      else if(k==="snp"||k==="gold"){smp(a,k,t,{vol:k==="gold"?.7:1,wet:.15});click(a,t+.85,2200,.28);click(a,t+1,3000,.28);tink(a,t+1.15,.05)}
+      if(k==="smg"){for(let i=0;i<3;i++)smp(a,k,t+i*.075,{vol:.75,pan:-.05+i*.05,wet:.12})}
+      else if(k==="crb"){for(let i=0;i<2;i++)smp(a,k,t+i*.085,{vol:.85,wet:.12})}
       else if(k==="gl"){smp(a,k,t,{vol:.9,rate:.6,lp:2500,jit:.02});tn(a,t,.14,{f0:200,f1:60,vol:.6})}
-      else{smp(a,k,t,{vol:.95,wet:.12});casings(a,t,k==="lmg"?4:1)}
+      else smp(a,k,t,{vol:k==="gold"?.7:k==="sg"||k==="snp"?1:.95,wet:.12});
       return}
     if(k==="smg"){for(let i=0;i<3;i++)bang(a,t+i*.075,{v:.55,crack:3800,bf:1900,lo:170,tail:.3,pan:-.05+i*.05});casings(a,t,3)}
     else if(k==="lmg"){for(let i=0;i<5;i++)bang(a,t+i*.06,{v:.75,bf:1100,lo:110,tail:.4,pan:(i%2?.08:-.08)});casings(a,t,5)}
@@ -1375,7 +1373,7 @@ const SFX={
   fail:a=>{const t=a.currentTime;tn(a,t,1.4,{f0:330,f1:80,type:"sawtooth",vol:.09,lp:1400,wet:.5});tn(a,t,1.4,{f0:220,f1:55,vol:.25});nz(a,t,.9,{f0:900,f1:60,vol:.35,wet:.6});
     [0,.35,.7].forEach(d=>tn(a,t+.3+d,.3,{f0:392-d*80,type:"triangle",vol:.06,wet:.5}))},
   done:a=>{const t=a.currentTime;[[523,0],[659,.12],[784,.24],[1047,.42]].forEach(([f,d])=>{tn(a,t+d,.6,{f0:f,type:"sawtooth",vol:.05,lp:2400,wet:.45});tn(a,t+d,.6,{f0:f/2,type:"triangle",vol:.05,wet:.3})})}};
-function sfx(k,...x){const a=ac();if(a)try{SFX[k](a,...x)}catch(e){}}
+function sfx(k,...x){if(k!=="shot"&&k!=="laser")return;/* sky：只要槍聲，其他音效不播 */const a=ac();if(a)try{SFX[k](a,...x)}catch(e){}}
 document.addEventListener("click",e=>{const b=e.target.closest(".btn,#nav button,.tg button");if(b&&b.id!=="fireBtn"&&!b.disabled)sfx("tap")},true);
 function gunSfx(k){if(k==="laser"||k==="rail")return sfx("laser",k==="rail");sfx("shot",k)}
 
