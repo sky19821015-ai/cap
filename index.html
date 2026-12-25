@@ -1295,15 +1295,21 @@ document.addEventListener("click",e=>{let b;
   else if(b=e.target.closest("[data-sndset]")){S.snd=b.dataset.sndset==="1";save();refreshTg();if(S.snd)sfx("lock")}});
 applyFz();
 
-/* ================= 音效（程式合成，預設關閉） ================= */
-let AC=null,NB=null,MB=null;
+/* ================= 音效（槍聲為真實錄音 snd/*.mp3，其餘程式合成；預設關閉） =================
+   槍聲錄音來源：The Free Firearm Sound Library（Ben Jaszczak 等人，CC0 公眾領域） */
+let AC=null,NB=null,MB=null;const GB={};
+function gunLoad(a){["ar","crb","dmr","smg","lmg","sg","snp","gold","gl"].forEach(k=>{if(GB[k]!==undefined)return;GB[k]=null;
+  fetch("snd/"+k+".mp3").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>a.decodeAudioData(b,d=>{GB[k]=d},()=>{})).catch(()=>{})})}
+function smp(a,k,t,o){const b=GB[k];if(!b)return false;const s=a.createBufferSource();s.buffer=b;s.playbackRate.value=(o.rate||1)*(1+(Math.random()-.5)*(o.jit||.04));
+  const g=a.createGain();g.gain.value=o.vol||1;let n=g;if(o.lp){const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=o.lp;g.connect(f);n=f}
+  s.connect(g);route(a,n,o.wet,o.pan);s.start(t);return true}
 function ac(){if(!S.snd)return null;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();busInit(AC)}if(AC.state==="suspended")AC.resume();return AC}catch(e){return null}}
 function busInit(a){const c=a.createDynamicsCompressor();c.threshold.value=-16;c.knee.value=10;c.ratio.value=5;c.attack.value=.002;c.release.value=.18;
   const m=a.createGain();m.gain.value=.95;c.connect(m);m.connect(a.destination);
   const n=Math.floor(a.sampleRate*1.8),ib=a.createBuffer(2,n,a.sampleRate);for(let ch=0;ch<2;ch++){const d=ib.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
   const cv=a.createConvolver();cv.buffer=ib;const hp=a.createBiquadFilter();hp.type="highpass";hp.frequency.value=220;const rg=a.createGain();rg.gain.value=.5;cv.connect(hp);hp.connect(rg);rg.connect(c);
   NB=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  MB={dry:c,rev:cv}}
+  MB={dry:c,rev:cv};gunLoad(a)}
 function route(a,node,wet,pan){let n=node;if(pan&&a.createStereoPanner){const p=a.createStereoPanner();p.pan.value=pan;n.connect(p);n=p}n.connect(MB.dry);if(wet){const g=a.createGain();g.gain.value=wet;n.connect(g);g.connect(MB.rev)}}
 function envG(a,t,vol,atk,dur){const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+atk);g.gain.exponentialRampToValueAtTime(.0001,t+atk+dur);return g}
 /* 雜訊：type 濾波、f0→f1 掃頻 */
@@ -1326,6 +1332,14 @@ const SFX={
   lock:a=>{const t=a.currentTime;tn(a,t,.06,{f0:1320,vol:.12,wet:.15});tn(a,t+.075,.08,{f0:1760,vol:.11,wet:.2});click(a,t,2400,.08)},
   tap:a=>{const t=a.currentTime;click(a,t,1800,.3);tn(a,t,.05,{f0:900,f1:600,vol:.1})},
   shot:(a,k)=>{const t=a.currentTime;
+    if(GB[k]){
+      if(k==="smg"){for(let i=0;i<3;i++)smp(a,k,t+i*.075,{vol:.75,pan:-.05+i*.05,wet:.12});casings(a,t,3)}
+      else if(k==="crb"){for(let i=0;i<2;i++)smp(a,k,t+i*.085,{vol:.85,wet:.12});casings(a,t,2)}
+      else if(k==="sg"){smp(a,k,t,{vol:1,wet:.1});nz(a,t+.45,.06,{type:"bandpass",f0:900,q:2,vol:.3});click(a,t+.47,2600,.3);nz(a,t+.62,.07,{type:"bandpass",f0:1100,q:2,vol:.3});click(a,t+.65,3200,.35)}
+      else if(k==="snp"||k==="gold"){smp(a,k,t,{vol:k==="gold"?.7:1,wet:.15});click(a,t+.85,2200,.28);click(a,t+1,3000,.28);tink(a,t+1.15,.05)}
+      else if(k==="gl"){smp(a,k,t,{vol:.9,rate:.6,lp:2500,jit:.02});tn(a,t,.14,{f0:200,f1:60,vol:.6})}
+      else{smp(a,k,t,{vol:.95,wet:.12});casings(a,t,k==="lmg"?4:1)}
+      return}
     if(k==="smg"){for(let i=0;i<3;i++)bang(a,t+i*.075,{v:.55,crack:3800,bf:1900,lo:170,tail:.3,pan:-.05+i*.05});casings(a,t,3)}
     else if(k==="lmg"){for(let i=0;i<5;i++)bang(a,t+i*.06,{v:.75,bf:1100,lo:110,tail:.4,pan:(i%2?.08:-.08)});casings(a,t,5)}
     else if(k==="crb"){for(let i=0;i<2;i++)bang(a,t+i*.085,{v:.75,bf:1500,lo:140});casings(a,t,2)}
